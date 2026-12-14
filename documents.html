@@ -1,0 +1,867 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OYA — Documents</title>
+
+<style>
+:root {
+    --gold: #D4AF37;
+    --black: #101010;
+    --panel: #191919;
+    --border: #383838;
+    --muted: #b8b8b8;
+}
+
+* { box-sizing: border-box; }
+
+body {
+    margin: 0;
+    background: var(--black);
+    color: #fff;
+    font-family: Arial, sans-serif;
+    line-height: 1.6;
+}
+
+main {
+    max-width: 680px;
+    margin: auto;
+    padding: 20px;
+}
+
+header { text-align: center; }
+
+.logo {
+    width: 150px;
+    height: 150px;
+    border-radius: 50%;
+    object-fit: cover;
+    display: block;
+    margin: 10px auto 20px;
+}
+
+h1, h2, h3 { color: var(--gold); }
+
+h1 { font-size: 24px; }
+h2 { font-size: 21px; }
+
+.panel {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 20px;
+    margin: 18px 0;
+}
+
+label {
+    display: block;
+    margin: 14px 0 6px;
+}
+
+input:not([type="radio"]):not([type="checkbox"]),
+textarea, select {
+    width: 100%;
+    padding: 13px;
+    background: #101010;
+    border: 1px solid #555;
+    border-radius: 8px;
+    color: white;
+    font-size: 16px;
+    font-family: inherit;
+    color-scheme: dark;
+}
+
+textarea {
+    min-height: 85px;
+    resize: vertical;
+}
+
+button {
+    width: 100%;
+    padding: 14px;
+    margin-top: 15px;
+    background: var(--gold);
+    border: 1px solid var(--gold);
+    border-radius: 9px;
+    color: #101010;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button.secondary {
+    background: transparent;
+    color: var(--gold);
+}
+
+.question {
+    padding: 15px 0;
+    border-bottom: 1px solid var(--border);
+}
+
+.choices {
+    display: flex;
+    gap: 12px;
+}
+
+.choices label {
+    flex: 1;
+    padding: 12px;
+    border: 1px solid #555;
+    border-radius: 8px;
+    text-align: center;
+    cursor: pointer;
+}
+
+input[type="radio"],
+input[type="checkbox"] {
+    accent-color: var(--gold);
+    width: 18px;
+    height: 18px;
+    vertical-align: middle;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 180px;
+    background: #fff;
+    border-radius: 8px;
+    touch-action: none;
+}
+
+.progress {
+    height: 5px;
+    background: #333;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+#progressBar {
+    height: 100%;
+    background: var(--gold);
+    transition: width .2s;
+}
+
+.muted {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.notice {
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    padding: 12px;
+    font-size: 14px;
+}
+
+#error {
+    color: #ff9a9a;
+    white-space: pre-line;
+}
+
+[hidden] { display: none !important; }
+
+footer {
+    color: var(--gold);
+    text-align: center;
+    font-size: 13px;
+    padding: 25px 0;
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+    <img class="logo"
+         src="logo-oya.png"
+         alt="OYA — Open your Art">
+
+    <h1>Dossier de tatouage</h1>
+    <p class="muted" id="stepLabel"></p>
+    <div class="progress">
+        <div id="progressBar"></div>
+    </div>
+</header>
+
+<p class="notice">
+    Version de démonstration.
+    Utilise uniquement des informations fictives.
+    Aucune donnée n'est transmise ni enregistrée.
+</p>
+
+<form id="oyaForm" novalidate>
+
+<!-- IDENTIFICATION -->
+
+<section class="panel" id="identity">
+
+<h2>1. Tes informations</h2>
+
+<label for="lastName">Nom</label>
+<input id="lastName" required maxlength="100">
+
+<label for="firstName">Prénom</label>
+<input id="firstName" required maxlength="100">
+
+<label for="address">Adresse complète</label>
+<textarea id="address" required maxlength="500"></textarea>
+
+<label for="birthDate">Date de naissance</label>
+<input id="birthDate" type="date" required>
+
+<label for="phone">Téléphone</label>
+<input id="phone" type="tel" required maxlength="30">
+
+<label for="venue">Lieu de la prestation</label>
+<input id="venue" required maxlength="200">
+
+<p class="muted" id="currentDate"></p>
+
+<button type="button" onclick="nextStep()">
+    Continuer
+</button>
+
+</section>
+
+<!-- CONTRAT -->
+
+<section class="panel" id="contract" hidden>
+
+<h2>2. Contrat de tatouage</h2>
+
+<p class="notice">
+    Aperçu de démonstration du contrat.
+    Le texte intégral validé sera intégré avant
+    la mise en service.
+</p>
+
+<h3>La prestation</h3>
+
+<p>
+    Le tatouage consiste à introduire des pigments
+    dans la peau selon un motif et un emplacement
+    convenus avec la tatoueuse.
+</p>
+
+<p>
+    Le client reconnaît le caractère permanent
+    du tatouage et la nécessité de respecter
+    les précautions d'hygiène et de cicatrisation.
+</p>
+
+<h3>Informations sur le tatouage</h3>
+
+<label for="design">Motif</label>
+<input id="design" required maxlength="200">
+
+<label for="placement">Emplacement</label>
+<input id="placement" required maxlength="200">
+
+<label for="dimensions">Dimensions</label>
+<input id="dimensions" required maxlength="100">
+
+<label for="price">Prix convenu (€)</label>
+<input id="price" type="number" min="0"
+       max="100000" step="0.01" required>
+
+<label>
+    <input type="checkbox" id="contractAccepted">
+    Je confirme avoir pris connaissance de
+    cet aperçu du contrat.
+</label>
+
+<button type="button" onclick="nextStep()">
+    Continuer
+</button>
+
+<button type="button" class="secondary"
+        onclick="previousStep()">
+    Retour
+</button>
+
+</section>
+
+<!-- QUESTIONNAIRE -->
+
+<section class="panel" id="health" hidden>
+
+<h2>3. Questionnaire de santé</h2>
+
+<p class="muted">
+    Réponds à chaque question.
+    La tatoueuse pourra consulter tes réponses
+    avant la prestation dans la version définitive.
+</p>
+
+<div id="healthQuestions"></div>
+
+<button type="button" onclick="nextStep()">
+    Continuer
+</button>
+
+<button type="button" class="secondary"
+        onclick="previousStep()">
+    Retour
+</button>
+
+</section>
+
+<!-- AUTORISATION PARENTALE -->
+
+<section class="panel" id="parent" hidden>
+
+<h2>Autorisation parentale</h2>
+
+<p>
+    Pour les clients âgés de 16 ou 17 ans,
+    la présence du représentant légal est obligatoire.
+</p>
+
+<label for="parentName">Nom du représentant légal</label>
+<input id="parentName" required maxlength="100">
+
+<label for="parentFirstName">Prénom</label>
+<input id="parentFirstName" required maxlength="100">
+
+<label for="parentAddress">Adresse</label>
+<textarea id="parentAddress" required maxlength="500"></textarea>
+
+<label for="parentPhone">Téléphone</label>
+<input id="parentPhone" type="tel" required maxlength="30">
+
+<label for="parentRole">Qualité</label>
+<select id="parentRole" required>
+    <option value="">Sélectionner</option>
+    <option>Père</option>
+    <option>Mère</option>
+    <option>Tuteur légal</option>
+</select>
+
+<label>
+    <input type="checkbox" id="parentConsent">
+    Je confirme être habilité à autoriser
+    cette prestation et être présent lors
+    de sa réalisation.
+</label>
+
+<button type="button" onclick="nextStep()">
+    Continuer
+</button>
+
+<button type="button" class="secondary"
+        onclick="previousStep()">
+    Retour
+</button>
+
+</section>
+
+<!-- SIGNATURES -->
+
+<section class="panel" id="signatures" hidden>
+
+<h2>4. Signatures</h2>
+
+<p class="notice">
+    Signatures de démonstration uniquement.
+    Ne signe pas avec ta véritable signature.
+</p>
+
+<h3>Contrat de tatouage</h3>
+
+<canvas id="contractSignature"></canvas>
+
+<button type="button" class="secondary"
+        onclick="clearSignature('contractSignature')">
+    Effacer la signature
+</button>
+
+<h3>Questionnaire de santé</h3>
+
+<canvas id="healthSignature"></canvas>
+
+<button type="button" class="secondary"
+        onclick="clearSignature('healthSignature')">
+    Effacer la signature
+</button>
+
+<div id="parentSignatureBlock" hidden>
+
+<h3>Signature du représentant légal</h3>
+
+<canvas id="parentSignature"></canvas>
+
+<button type="button" class="secondary"
+        onclick="clearSignature('parentSignature')">
+    Effacer la signature
+</button>
+
+<h3>Signature du mineur — autorisation</h3>
+
+<canvas id="minorSignature"></canvas>
+
+<button type="button" class="secondary"
+        onclick="clearSignature('minorSignature')">
+    Effacer la signature
+</button>
+
+</div>
+
+<label>
+    <input type="checkbox" id="finalConsent">
+    Je confirme avoir terminé ce dossier fictif.
+</label>
+
+<button type="button" onclick="finishDemo()">
+    Terminer la démonstration
+</button>
+
+<button type="button" class="secondary"
+        onclick="previousStep()">
+    Retour
+</button>
+
+</section>
+
+<!-- CONFIRMATION -->
+
+<section class="panel" id="confirmation" hidden>
+
+<h2>Merci !</h2>
+
+<p>Le parcours de démonstration est terminé.</p>
+
+<p>
+    Dans la version définitive, ton dossier
+    sera transmis de manière sécurisée
+    à la tatoueuse pour validation.
+</p>
+
+<p class="muted">
+    Aucune donnée ni signature n'a été envoyée.
+</p>
+
+<button type="button" onclick="location.reload()">
+    Recommencer
+</button>
+
+</section>
+
+</form>
+
+<p id="error" role="alert"></p>
+
+<footer>
+    Open your Art. Express yourself.
+</footer>
+
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const questions = [
+    ["allergies", "As-tu des allergies ?", true],
+    ["skin", "As-tu une maladie de peau ?", false],
+    ["diabetes", "As-tu du diabète ?", false],
+    ["heart", "As-tu des troubles cardiaques ?", false],
+    ["epilepsy", "Souffres-tu d'épilepsie ?", false],
+    ["coagulation", "As-tu des troubles de la coagulation ?", false],
+    ["infection", "As-tu une maladie infectieuse ?", false],
+    ["autoimmune", "As-tu une maladie auto-immune ?", false],
+    ["healing", "As-tu des problèmes de cicatrisation ?", false],
+    ["other", "As-tu une autre condition médicale ?", true],
+    ["medication", "Prends-tu actuellement des médicaments ?", true],
+    ["anticoagulants", "As-tu récemment pris des anticoagulants, de l'aspirine ou des anti-inflammatoires ?", false],
+    ["pregnancy", "Es-tu enceinte ou allaites-tu ?", false],
+    ["substances", "As-tu consommé de l'alcool, des drogues ou des médicaments affectant la vigilance dans les dernières 24 heures ?", false],
+    ["vaccination", "As-tu récemment été vacciné(e) ?", true],
+    ["exposure", "As-tu récemment été exposé(e) à une maladie contagieuse ?", false],
+    ["irritation", "As-tu actuellement une irritation ou une sensibilité cutanée ?", true],
+    ["tattoo", "As-tu déjà été tatoué(e) ?", false],
+    ["tattooProblems", "As-tu rencontré des complications lors d'un précédent tatouage ?", true, "tattoo"],
+    ["piercing", "As-tu déjà eu un piercing ou une autre modification corporelle ?", false],
+    ["piercingProblems", "As-tu rencontré des complications ?", false, "piercing"],
+    ["aftercare", "As-tu reçu les informations concernant les soins après tatouage ?", false],
+    ["concerns", "As-tu des questions ou préoccupations particulières ?", true]
+];
+
+let step = 0;
+let minor = false;
+let steps = [
+    "identity",
+    "contract",
+    "health",
+    "signatures",
+    "confirmation"
+];
+
+const allSections = [
+    "identity", "contract", "health",
+    "parent", "signatures", "confirmation"
+];
+
+const signed = new Set();
+
+function buildQuestions() {
+    for (const [id, text, details, dependency] of questions) {
+        const div = document.createElement("div");
+
+        div.className = "question";
+        div.id = "question_" + id;
+
+        div.innerHTML = `
+            <div>${text}</div>
+            <div class="choices">
+                <label>
+                    <input type="radio"
+                           name="${id}" value="yes">
+                    Oui
+                </label>
+                <label>
+                    <input type="radio"
+                           name="${id}" value="no">
+                    Non
+                </label>
+            </div>
+            ${details ? `
+                <textarea id="details_${id}"
+                          placeholder="Merci de préciser"
+                          maxlength="1000"
+                          hidden></textarea>
+            ` : ""}
+        `;
+
+        if (dependency) div.hidden = true;
+
+        $("healthQuestions").appendChild(div);
+    }
+
+    $("healthQuestions").addEventListener(
+        "change",
+        updateQuestions
+    );
+}
+
+function answer(id) {
+    return document.querySelector(
+        `input[name="${id}"]:checked`
+    )?.value || "";
+}
+
+function updateQuestions() {
+    for (const [id, text, details, dependency] of questions) {
+
+        const visible =
+            !dependency || answer(dependency) === "yes";
+
+        $("question_" + id).hidden = !visible;
+
+        if (!visible) {
+            document.querySelectorAll(
+                `input[name="${id}"]`
+            ).forEach(input => input.checked = false);
+        }
+
+        if (details) {
+            const field = $("details_" + id);
+
+            field.hidden =
+                !visible || answer(id) !== "yes";
+
+            if (field.hidden) field.value = "";
+        }
+    }
+}
+
+function getAge() {
+    const value = $("birthDate").value;
+
+    if (!value) return null;
+
+    const [year, month, day] =
+        value.split("-").map(Number);
+
+    const now = new Date();
+    const birth = new Date(year, month - 1, day);
+
+    if (birth > now) return null;
+
+    let age = now.getFullYear() - year;
+
+    if (
+        now.getMonth() + 1 < month ||
+        (
+            now.getMonth() + 1 === month &&
+            now.getDate() < day
+        )
+    ) age--;
+
+    return age;
+}
+
+function fail(message) {
+    $("error").textContent = message;
+    return false;
+}
+
+function validateCurrent() {
+    $("error").textContent = "";
+
+    const section = steps[step];
+
+    for (const field of $(section).querySelectorAll("[required]")) {
+        if (!field.checkValidity() ||
+            !String(field.value).trim()) {
+
+            field.reportValidity();
+            return fail("Merci de compléter les champs obligatoires.");
+        }
+    }
+
+    if (section === "identity") {
+        const age = getAge();
+
+        if (age === null || age > 120)
+            return fail("Date de naissance invalide.");
+
+        if (age < 16)
+            return fail("OYA accepte les clients âgés de 16 ans minimum.");
+
+        minor = age < 18;
+
+        steps = minor
+            ? [
+                "identity", "contract", "health",
+                "parent", "signatures", "confirmation"
+              ]
+            : [
+                "identity", "contract", "health",
+                "signatures", "confirmation"
+              ];
+    }
+
+    if (section === "contract" &&
+        !$("contractAccepted").checked) {
+
+        return fail("Merci de confirmer la lecture du contrat.");
+    }
+
+    if (section === "health") {
+        for (const [id, text, details] of questions) {
+
+            if ($("question_" + id).hidden) continue;
+
+            if (!answer(id))
+                return fail("Question sans réponse : " + text);
+
+            if (
+                details &&
+                answer(id) === "yes" &&
+                !$("details_" + id).value.trim()
+            ) {
+                return fail("Merci de préciser : " + text);
+            }
+        }
+    }
+
+    if (section === "parent" &&
+        !$("parentConsent").checked) {
+
+        return fail("L'autorisation du représentant légal est nécessaire.");
+    }
+
+    return true;
+}
+
+function render() {
+    allSections.forEach(id => {
+        $(id).hidden = id !== steps[step];
+    });
+
+    $("parentSignatureBlock").hidden = !minor;
+
+    $("stepLabel").textContent =
+        `Étape ${step + 1} sur ${steps.length}`;
+
+    $("progressBar").style.width =
+        `${(step + 1) / steps.length * 100}%`;
+
+    $("error").textContent = "";
+
+    if (steps[step] === "signatures") {
+        document.querySelectorAll("canvas").forEach(canvas => {
+            if (canvas.getClientRects().length)
+                prepareCanvas(canvas);
+        });
+    }
+
+    window.scrollTo(0, 0);
+}
+
+function nextStep() {
+    if (!validateCurrent()) return;
+
+    if (step < steps.length - 1) {
+        step++;
+        render();
+    }
+}
+
+function previousStep() {
+    if (step > 0) {
+        step--;
+        render();
+    }
+}
+
+function prepareCanvas(canvas) {
+    if (canvas.dataset.ready === "true") return;
+
+    const rect = canvas.getBoundingClientRect();
+    const ratio = window.devicePixelRatio || 1;
+
+    canvas.width = Math.round(rect.width * ratio);
+    canvas.height = Math.round(rect.height * ratio);
+
+    const ctx = canvas.getContext("2d");
+
+    ctx.scale(ratio, ratio);
+    ctx.strokeStyle = "#101010";
+    ctx.lineWidth = 2;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+
+    let drawing = false;
+    let pointer = null;
+
+    function point(event) {
+        const bounds = canvas.getBoundingClientRect();
+
+        return {
+            x: (event.clientX - bounds.left)
+               * rect.width / bounds.width,
+            y: (event.clientY - bounds.top)
+               * rect.height / bounds.height
+        };
+    }
+
+    canvas.addEventListener("pointerdown", event => {
+        if (drawing) return;
+
+        event.preventDefault();
+
+        drawing = true;
+        pointer = event.pointerId;
+
+        canvas.setPointerCapture(pointer);
+
+        const p = point(event);
+
+        ctx.beginPath();
+        ctx.moveTo(p.x, p.y);
+    });
+
+    canvas.addEventListener("pointermove", event => {
+        if (!drawing || event.pointerId !== pointer)
+            return;
+
+        event.preventDefault();
+
+        const p = point(event);
+
+        ctx.lineTo(p.x, p.y);
+        ctx.stroke();
+
+        signed.add(canvas.id);
+    });
+
+    function stop(event) {
+        if (event.pointerId !== pointer) return;
+
+        drawing = false;
+        pointer = null;
+        ctx.beginPath();
+    }
+
+    canvas.addEventListener("pointerup", stop);
+    canvas.addEventListener("pointercancel", stop);
+    canvas.addEventListener("lostpointercapture", stop);
+
+    canvas.dataset.ready = "true";
+}
+
+function clearSignature(id) {
+    const canvas = $(id);
+    const ctx = canvas.getContext("2d");
+
+    ctx.save();
+    ctx.setTransform(1, 0, 0, 1, 0, 0);
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.restore();
+
+    signed.delete(id);
+}
+
+function finishDemo() {
+    const requiredSignatures = [
+        "contractSignature",
+        "healthSignature"
+    ];
+
+    if (minor) {
+        requiredSignatures.push(
+            "parentSignature",
+            "minorSignature"
+        );
+    }
+
+    for (const id of requiredSignatures) {
+        if (!signed.has(id))
+            return fail("Merci de compléter toutes les signatures fictives.");
+    }
+
+    if (!$("finalConsent").checked)
+        return fail("Merci de confirmer le dossier.");
+
+    // Aucune transmission ni conservation de données.
+    $("oyaForm").reset();
+
+    document.querySelectorAll("canvas").forEach(
+        canvas => clearSignature(canvas.id)
+    );
+
+    updateQuestions();
+
+    step = steps.length - 1;
+    render();
+}
+
+$("oyaForm").addEventListener("submit", event => {
+    event.preventDefault();
+});
+
+const today = new Date();
+
+$("currentDate").textContent =
+    "Date : " + today.toLocaleDateString("fr-FR");
+
+$("birthDate").max = [
+    today.getFullYear(),
+    String(today.getMonth() + 1).padStart(2, "0"),
+    String(today.getDate()).padStart(2, "0")
+].join("-");
+
+buildQuestions();
+render();
+
+</script>
+
+</body>
+</html>
