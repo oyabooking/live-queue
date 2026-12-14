@@ -1,0 +1,810 @@
+
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport"
+      content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>OYA — Espace tatoueuse</title>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="./documents-config.js"></script>
+
+<style>
+:root {
+    --gold: #D4AF37;
+    --background: #101010;
+    --panel: #191919;
+    --border: #383838;
+    --muted: #b8b8b8;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    background: var(--background);
+    color: #fff;
+    font-family: Arial, sans-serif;
+    line-height: 1.5;
+}
+
+main {
+    max-width: 850px;
+    margin: auto;
+    padding: 20px;
+}
+
+header {
+    text-align: center;
+    margin-bottom: 25px;
+}
+
+.logo {
+    display: block;
+    width: 150px;
+    height: 150px;
+    object-fit: cover;
+    border-radius: 50%;
+    margin: 10px auto;
+}
+
+h1, h2, h3 {
+    color: var(--gold);
+}
+
+h1 {
+    font-size: 24px;
+}
+
+h2 {
+    font-size: 20px;
+    margin-top: 0;
+}
+
+.panel {
+    padding: 20px;
+    margin: 16px 0;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--panel);
+}
+
+label {
+    display: block;
+    margin: 12px 0 6px;
+}
+
+input, select {
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #555;
+    border-radius: 8px;
+    background: var(--background);
+    color: white;
+    font-size: 16px;
+    color-scheme: dark;
+}
+
+button {
+    width: 100%;
+    min-height: 48px;
+    margin-top: 12px;
+    padding: 12px;
+    border: 1px solid var(--gold);
+    border-radius: 8px;
+    background: var(--gold);
+    color: #101010;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+}
+
+button.secondary {
+    background: transparent;
+    color: var(--gold);
+}
+
+button:disabled {
+    opacity: .45;
+    cursor: not-allowed;
+}
+
+.muted {
+    color: var(--muted);
+    font-size: 14px;
+}
+
+.notice {
+    border: 1px solid var(--gold);
+    padding: 12px;
+    border-radius: 8px;
+    font-size: 14px;
+}
+
+.dossier {
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 15px;
+    margin-top: 12px;
+}
+
+.dossier p {
+    margin: 5px 0;
+}
+
+.status {
+    color: var(--gold);
+    font-weight: bold;
+}
+
+.stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+}
+
+.stat {
+    text-align: center;
+    padding: 12px 4px;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+}
+
+.stat strong {
+    display: block;
+    color: var(--gold);
+    font-size: 26px;
+}
+
+.stat span {
+    font-size: 12px;
+}
+
+#error {
+    color: #ff9a9a;
+}
+
+#message {
+    color: var(--gold);
+}
+
+#clientLink {
+    overflow-wrap: anywhere;
+}
+
+[hidden] {
+    display: none !important;
+}
+
+footer {
+    padding: 25px 0;
+    text-align: center;
+    color: var(--gold);
+    font-size: 13px;
+}
+</style>
+</head>
+
+<body>
+<main>
+
+<header>
+    <img src="./logo-oya.png"
+         class="logo"
+         alt="OYA — Open your Art">
+    <h1>Espace tatoueuse</h1>
+</header>
+
+<section id="loginPanel" class="panel">
+
+    <h2>Connexion</h2>
+
+    <form id="loginForm">
+
+        <label for="email">Adresse e-mail</label>
+        <input id="email"
+               type="email"
+               autocomplete="username"
+               required>
+
+        <label for="password">Mot de passe</label>
+        <input id="password"
+               type="password"
+               autocomplete="current-password"
+               required>
+
+        <button id="loginButton" type="submit">
+            Se connecter
+        </button>
+
+    </form>
+
+</section>
+
+<div id="adminPanel" hidden>
+
+    <section class="panel">
+
+        <h2>Nouveau dossier</h2>
+
+        <p class="notice">
+            Configuration en cours.
+            Utiliser uniquement des dossiers fictifs.
+        </p>
+
+        <label for="source">Type de prestation</label>
+
+        <select id="source">
+            <option value="event">Soirée tattoo</option>
+            <option value="studio">Salon</option>
+        </select>
+
+        <button id="createButton">
+            Créer un dossier client
+        </button>
+
+        <div id="linkPanel" hidden>
+
+            <h3>Lien individuel du client</h3>
+
+            <p class="muted">
+                Lien valable 24 heures,
+                utilisable une seule fois.
+                Le formulaire connecté reste à installer.
+            </p>
+
+            <input id="clientLink"
+                   type="text"
+                   readonly>
+
+            <button id="copyButton" class="secondary">
+                Copier le lien
+            </button>
+
+            <button id="shareButton" class="secondary" hidden>
+                Partager le lien
+            </button>
+
+        </div>
+
+    </section>
+
+    <section class="panel">
+
+        <h2>Suivi des dossiers</h2>
+
+        <div class="stats">
+
+            <div class="stat">
+                <strong id="draftCount">0</strong>
+                <span>À remplir</span>
+            </div>
+
+            <div class="stat">
+                <strong id="reviewCount">0</strong>
+                <span>À vérifier</span>
+            </div>
+
+            <div class="stat">
+                <strong id="approvedCount">0</strong>
+                <span>Validés</span>
+            </div>
+
+        </div>
+
+        <button id="refreshButton" class="secondary">
+            Actualiser
+        </button>
+
+        <p class="muted">
+            Les 200 derniers dossiers.
+        </p>
+
+        <div id="dossierList"></div>
+
+    </section>
+
+    <section class="panel">
+
+        <button id="queueButton" class="secondary">
+            Retour à la Live Queue
+        </button>
+
+        <button id="logoutButton" class="secondary">
+            Se déconnecter
+        </button>
+
+    </section>
+
+</div>
+
+<p id="error" role="alert"></p>
+<p id="message" role="status"></p>
+
+<footer>
+    Open your Art. Express yourself.
+</footer>
+
+</main>
+
+<script>
+"use strict";
+
+const $ = id => document.getElementById(id);
+
+const config = window.OYA_DOCUMENTS_CONFIG;
+
+let db = null;
+let authorized = false;
+
+const statusLabels = {
+    draft: "À remplir",
+    submitted: "À vérifier",
+    reviewed: "Vérifié",
+    approved: "Validé",
+    refused: "Refusé",
+    cancelled: "Annulé",
+    completed: "Terminé",
+    archived: "Archivé"
+};
+
+function showError(message) {
+    $("error").textContent = message;
+    $("message").textContent = "";
+}
+
+function showMessage(message) {
+    $("message").textContent = message;
+    $("error").textContent = "";
+}
+
+function clearMessages() {
+    $("error").textContent = "";
+    $("message").textContent = "";
+}
+
+function showLogin() {
+    authorized = false;
+
+    $("loginPanel").hidden = false;
+    $("adminPanel").hidden = true;
+
+    $("password").value = "";
+    $("clientLink").value = "";
+    $("linkPanel").hidden = true;
+
+    $("dossierList").replaceChildren();
+
+    $("draftCount").textContent = "0";
+    $("reviewCount").textContent = "0";
+    $("approvedCount").textContent = "0";
+}
+
+async function rpc(name, parameters = {}) {
+
+    const { data, error } = await db.rpc(
+        name,
+        parameters
+    );
+
+    if (error) {
+        throw new Error("Opération impossible.");
+    }
+
+    return data;
+}
+
+async function verifyAccess() {
+
+    const result = await rpc(
+        "oya_documents_session"
+    );
+
+    return result?.authorized === true
+        && result?.role === "artist";
+}
+
+async function showAdmin() {
+
+    if (!(await verifyAccess())) {
+        await db.auth.signOut();
+        showLogin();
+        showError("Compte non autorisé.");
+        return;
+    }
+
+    authorized = true;
+
+    $("loginPanel").hidden = true;
+    $("adminPanel").hidden = false;
+
+    $("password").value = "";
+
+    await refreshDossiers();
+}
+
+$("loginForm").addEventListener(
+    "submit",
+    async event => {
+
+        event.preventDefault();
+
+        clearMessages();
+
+        $("loginButton").disabled = true;
+
+        try {
+
+            const { error } =
+                await db.auth.signInWithPassword({
+                    email: $("email").value.trim(),
+                    password: $("password").value
+                });
+
+            if (error) {
+                throw new Error(
+                    "Identifiants incorrects ou connexion indisponible."
+                );
+            }
+
+            await showAdmin();
+
+        } catch (error) {
+
+            showLogin();
+            showError(error.message);
+
+        } finally {
+
+            $("loginButton").disabled = false;
+            $("password").value = "";
+
+        }
+    }
+);
+
+$("createButton").addEventListener(
+    "click",
+    async () => {
+
+        if (!authorized) return;
+
+        clearMessages();
+
+        $("createButton").disabled = true;
+        $("linkPanel").hidden = true;
+        $("clientLink").value = "";
+
+        try {
+
+            const result = await rpc(
+                "oya_documents_create",
+                {
+                    p_source: $("source").value
+                }
+            );
+
+            if (
+                !result?.token ||
+                !/^[0-9a-f]{64}$/.test(result.token)
+            ) {
+                throw new Error(
+                    "Lien client non disponible."
+                );
+            }
+
+            const url = new URL(
+                "./documents.html",
+                window.location.href
+            );
+
+            // Le fragment n'est pas envoyé
+            // au serveur lors du chargement.
+            url.hash = new URLSearchParams({
+                token: result.token
+            }).toString();
+
+            $("clientLink").value = url.href;
+            $("linkPanel").hidden = false;
+
+            showMessage("Dossier créé.");
+
+            await refreshDossiers();
+
+        } catch (error) {
+
+            showError(error.message);
+
+        } finally {
+
+            $("createButton").disabled = false;
+
+        }
+    }
+);
+
+$("copyButton").addEventListener(
+    "click",
+    async () => {
+
+        const link = $("clientLink").value;
+
+        if (!link) return;
+
+        try {
+
+            await navigator.clipboard.writeText(link);
+
+            showMessage("Lien copié.");
+
+        } catch {
+
+            $("clientLink").focus();
+            $("clientLink").select();
+
+            showMessage(
+                "Sélectionne et copie le lien affiché."
+            );
+
+        }
+    }
+);
+
+if (typeof navigator.share === "function") {
+
+    $("shareButton").hidden = false;
+
+    $("shareButton").addEventListener(
+        "click",
+        async () => {
+
+            const link = $("clientLink").value;
+
+            if (!link) return;
+
+            try {
+
+                await navigator.share({
+                    title: "OYA — Dossier de tatouage",
+                    url: link
+                });
+
+            } catch (error) {
+
+                if (error.name !== "AbortError") {
+                    showError("Partage indisponible.");
+                }
+
+            }
+        }
+    );
+}
+
+function formatDate(value) {
+
+    const date = new Date(value);
+
+    if (Number.isNaN(date.getTime())) {
+        return "Date indisponible";
+    }
+
+    return date.toLocaleString("fr-FR", {
+        dateStyle: "short",
+        timeStyle: "short"
+    });
+}
+
+function renderDossiers(dossiers) {
+
+    const container = $("dossierList");
+
+    container.replaceChildren();
+
+    $("draftCount").textContent =
+        dossiers.filter(
+            d => d.status === "draft"
+        ).length;
+
+    $("reviewCount").textContent =
+        dossiers.filter(
+            d => ["submitted", "reviewed"]
+                .includes(d.status)
+        ).length;
+
+    $("approvedCount").textContent =
+        dossiers.filter(
+            d => ["approved", "completed", "archived"]
+                .includes(d.status)
+        ).length;
+
+    if (!dossiers.length) {
+
+        const empty = document.createElement("p");
+
+        empty.className = "muted";
+        empty.textContent = "Aucun dossier.";
+
+        container.appendChild(empty);
+
+        return;
+    }
+
+    for (const dossier of dossiers) {
+
+        const card = document.createElement("article");
+        card.className = "dossier";
+
+        const title = document.createElement("strong");
+
+        title.textContent =
+            "Dossier " +
+            String(dossier.reference || "")
+                .slice(0, 8)
+                .toUpperCase();
+
+        const source = document.createElement("p");
+
+        source.textContent =
+            dossier.source === "event"
+                ? "Soirée tattoo"
+                : "Salon";
+
+        const date = document.createElement("p");
+
+        date.className = "muted";
+        date.textContent = formatDate(dossier.created_at);
+
+        const status = document.createElement("p");
+
+        status.className = "status";
+
+        status.textContent =
+            statusLabels[dossier.status]
+            || "Statut inconnu";
+
+        card.append(title, source, date, status);
+
+        if (
+            ["submitted", "reviewed"]
+                .includes(dossier.status)
+        ) {
+
+            const notice = document.createElement("p");
+
+            notice.className = "muted";
+
+            notice.textContent =
+                "Lecture et signature : module de déchiffrement à intégrer.";
+
+            card.appendChild(notice);
+        }
+
+        container.appendChild(card);
+    }
+}
+
+async function refreshDossiers() {
+
+    if (!authorized) return;
+
+    $("refreshButton").disabled = true;
+
+    try {
+
+        const dossiers = await rpc(
+            "oya_documents_list"
+        );
+
+        if (authorized) {
+            renderDossiers(
+                Array.isArray(dossiers)
+                    ? dossiers
+                    : []
+            );
+        }
+
+    } catch {
+
+        showError(
+            "Impossible d'actualiser les dossiers."
+        );
+
+    } finally {
+
+        $("refreshButton").disabled = false;
+
+    }
+}
+
+$("refreshButton").addEventListener(
+    "click",
+    refreshDossiers
+);
+
+$("queueButton").addEventListener(
+    "click",
+    () => {
+        window.location.href = "./?admin=1";
+    }
+);
+
+$("logoutButton").addEventListener(
+    "click",
+    async () => {
+
+        clearMessages();
+
+        try {
+
+            const { error } = await db.auth.signOut();
+
+            if (error) {
+                throw new Error(
+                    "Déconnexion non confirmée."
+                );
+            }
+
+            showLogin();
+
+        } catch (error) {
+
+            showLogin();
+            showError(error.message);
+
+        }
+    }
+);
+
+async function initialize() {
+
+    showLogin();
+
+    try {
+
+        if (
+            !config?.SUPABASE_URL ||
+            !config?.SUPABASE_PUBLISHABLE_KEY ||
+            !window.supabase
+        ) {
+            throw new Error(
+                "Configuration OYA indisponible."
+            );
+        }
+
+        db = window.supabase.createClient(
+            config.SUPABASE_URL,
+            config.SUPABASE_PUBLISHABLE_KEY,
+            {
+                auth: {
+                    persistSession: false,
+                    autoRefreshToken: true,
+                    detectSessionInUrl: false
+                }
+            }
+        );
+
+        db.auth.onAuthStateChange(event => {
+
+            if (event === "SIGNED_OUT") {
+                showLogin();
+            }
+
+        });
+
+    } catch (error) {
+
+        $("loginButton").disabled = true;
+        showError(error.message);
+
+    }
+}
+
+initialize();
+
+</script>
+</body>
+</html>
