@@ -6,10 +6,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
+
 <title>OYA — Espace tatoueuse</title>
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./documents-config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@3.0.3/dist/jspdf.umd.min.js"></script>
+<script src="./documents-pdf.js"></script>
 
 <style>
 :root {
@@ -21,7 +24,9 @@
     --muted: #bcbcbc;
 }
 
-* { box-sizing: border-box; }
+* {
+    box-sizing: border-box;
+}
 
 body {
     margin: 0;
@@ -40,15 +45,27 @@ main {
     display: block;
     width: 150px;
     height: 150px;
-    border-radius: 50%;
     object-fit: cover;
+    border-radius: 50%;
     margin: 10px auto 20px;
 }
 
-h1, h2, h3 { color: var(--gold); }
-h1 { text-align: center; font-size: 24px; }
-h2 { font-size: 21px; }
-h3 { font-size: 17px; }
+h1, h2, h3 {
+    color: var(--gold);
+}
+
+h1 {
+    text-align: center;
+    font-size: 24px;
+}
+
+h2 {
+    font-size: 21px;
+}
+
+h3 {
+    font-size: 17px;
+}
 
 .panel {
     background: var(--panel);
@@ -64,7 +81,8 @@ label {
 }
 
 input:not([type="checkbox"]),
-select, textarea {
+select,
+textarea {
     width: 100%;
     padding: 13px;
     background: #101010;
@@ -75,7 +93,8 @@ select, textarea {
     font-size: 16px;
 }
 
-button, .button {
+button,
+.button {
     display: inline-block;
     border: 1px solid var(--gold);
     border-radius: 8px;
@@ -89,7 +108,8 @@ button, .button {
     text-decoration: none;
 }
 
-button.secondary, .button.secondary {
+button.secondary,
+.button.secondary {
     background: transparent;
     color: var(--gold);
 }
@@ -427,7 +447,7 @@ footer {
 
 </div>
 
-<!-- CONSULTATION -->
+<!-- CONSULTATION DU DOSSIER -->
 
 <div id="detailPanel" hidden>
 
@@ -489,6 +509,8 @@ footer {
 
 </section>
 
+<!-- AUTORISATION PARENTALE -->
+
 <section id="parentPanel"
          class="panel"
          hidden>
@@ -506,6 +528,8 @@ footer {
 
 </section>
 
+<!-- DOSSIER DEJA SIGNE -->
+
 <section id="existingArtistPanel"
          class="panel"
          hidden>
@@ -519,7 +543,19 @@ footer {
 <p id="artistSignedAt"
    class="notice"></p>
 
+<button id="downloadPdfButton"
+        class="full">
+    Télécharger le dossier PDF
+</button>
+
+<p class="notice">
+    Document confidentiel comprenant le contrat,
+    le questionnaire de santé et les signatures.
+</p>
+
 </section>
+
+<!-- VALIDATION -->
 
 <section id="approvalPanel"
          class="panel"
@@ -591,6 +627,10 @@ footer {
 <script>
 "use strict";
 
+// ==========================================
+// CONFIGURATION
+// ==========================================
+
 const $ = id => document.getElementById(id);
 
 const KEY_ID = "oya-server-v1";
@@ -612,22 +652,34 @@ let dossiers = [];
 let current = null;
 let busy = false;
 let artistPad = null;
+
 let sessionEpoch = 0;
 let readEpoch = 0;
 let refreshEpoch = 0;
 
+// ==========================================
+// OUTILS
+// ==========================================
+
 function showError(message) {
+
     $("error").textContent = message;
     $("message").textContent = "";
-    window.scrollTo({ top: 0, behavior: "smooth" });
+
+    window.scrollTo({
+        top: 0,
+        behavior: "smooth"
+    });
 }
 
 function showMessage(message) {
+
     $("message").textContent = message;
     $("error").textContent = "";
 }
 
 function clearMessages() {
+
     $("error").textContent = "";
     $("message").textContent = "";
 }
@@ -688,7 +740,9 @@ async function sha256(text) {
     );
 
     return Array.from(new Uint8Array(digest))
-        .map(byte => byte.toString(16).padStart(2, "0"))
+        .map(byte =>
+            byte.toString(16).padStart(2, "0")
+        )
         .join("");
 }
 
@@ -699,8 +753,11 @@ function decodePayload(value) {
     }
 
     try {
+
         return JSON.parse(value);
+
     } catch {
+
         throw new Error(
             "Le format du dossier est incompatible."
         );
@@ -718,6 +775,7 @@ function validSignature(value) {
 function setSignatureImage(id, signature) {
 
     if (!validSignature(signature)) {
+
         throw new Error(
             "Une signature du dossier est invalide."
         );
@@ -754,30 +812,42 @@ async function verifyDocument(document, role) {
         document.encryption_version !==
             "SERVER-PGP-AES256-1"
     ) {
+
         throw new Error(
             "Version de document incompatible."
         );
     }
 
     const raw = getDocumentPayload(document);
-    const signature = getSigner(document, role);
+
+    const signature = getSigner(
+        document,
+        role
+    );
 
     if (!signature) {
-        throw new Error("Signature manquante.");
+
+        throw new Error(
+            "Signature manquante."
+        );
     }
 
     if (
         typeof raw !== "string" ||
-        await sha256(raw) !== signature.document_hash
+        await sha256(raw) !==
+            signature.document_hash
     ) {
+
         throw new Error(
             "L'empreinte du document est incorrecte."
         );
     }
 
-    const image = getSignaturePayload(signature);
+    const image =
+        getSignaturePayload(signature);
 
     if (!validSignature(image)) {
+
         throw new Error(
             "Image de signature incompatible."
         );
@@ -791,6 +861,10 @@ async function verifyDocument(document, role) {
     };
 }
 
+// ==========================================
+// PROTECTION DE L'INTERFACE
+// ==========================================
+
 function clearSensitiveData() {
 
     current = null;
@@ -801,6 +875,7 @@ function clearSensitiveData() {
         "healthDetails",
         "parentDetails"
     ]) {
+
         $(id).replaceChildren();
     }
 
@@ -812,6 +887,7 @@ function clearSensitiveData() {
         "healthWarning",
         "artistSignedAt"
     ]) {
+
         $(id).textContent = "";
     }
 
@@ -820,6 +896,7 @@ function clearSensitiveData() {
         "parentSignatureImage",
         "artistSignatureImage"
     ]) {
+
         $(id).removeAttribute("src");
     }
 
@@ -836,6 +913,7 @@ function clearSensitiveData() {
 function showDashboard() {
 
     readEpoch++;
+
     clearSensitiveData();
 
     $("loginPanel").hidden = true;
@@ -856,6 +934,7 @@ function resetApplication() {
 
     $("clientLink").value = "";
     $("sharePanel").hidden = true;
+
     $("dossierList").replaceChildren();
 
     $("draftCount").textContent = "0";
@@ -865,8 +944,13 @@ function resetApplication() {
     $("dashboard").hidden = true;
     $("detailPanel").hidden = true;
     $("loginPanel").hidden = false;
+
     $("password").value = "";
 }
+
+// ==========================================
+// AUTHENTIFICATION
+// ==========================================
 
 async function login(event) {
 
@@ -877,18 +961,22 @@ async function login(event) {
     clearMessages();
 
     busy = true;
+
     $("loginButton").disabled = true;
 
     try {
 
-        const { error } = await db.auth.signInWithPassword({
-            email: $("email").value.trim(),
-            password: $("password").value
-        });
+        const { error } =
+            await db.auth.signInWithPassword({
+
+                email: $("email").value.trim(),
+                password: $("password").value
+            });
 
         $("password").value = "";
 
         if (error) {
+
             throw new Error(
                 "Identifiants incorrects ou connexion indisponible."
             );
@@ -905,10 +993,13 @@ async function login(event) {
 
             await db.auth.signOut();
 
-            throw new Error("Accès non autorisé.");
+            throw new Error(
+                "Accès non autorisé."
+            );
         }
 
         authorized = true;
+
         sessionEpoch++;
 
         showDashboard();
@@ -918,11 +1009,13 @@ async function login(event) {
     } catch (error) {
 
         resetApplication();
+
         showError(error.message);
 
     } finally {
 
         busy = false;
+
         $("loginButton").disabled = false;
     }
 }
@@ -930,6 +1023,7 @@ async function login(event) {
 async function logout() {
 
     resetApplication();
+
     clearMessages();
 
     try {
@@ -937,9 +1031,14 @@ async function logout() {
         await db.auth.signOut();
 
     } catch {
+
         // Les données affichées sont déjà effacées.
     }
 }
+
+// ==========================================
+// CREATION D'UN DOSSIER
+// ==========================================
 
 async function createDossier() {
 
@@ -948,6 +1047,7 @@ async function createDossier() {
     clearMessages();
 
     busy = true;
+
     $("createButton").disabled = true;
 
     const epoch = sessionEpoch;
@@ -961,15 +1061,21 @@ async function createDossier() {
             }
         );
 
-        if (!authorized || epoch !== sessionEpoch) {
+        if (
+            !authorized ||
+            epoch !== sessionEpoch
+        ) {
             return;
         }
 
         if (
             error ||
             !data?.reference ||
-            !/^[a-f0-9]{64}$/.test(data.token || "")
+            !/^[a-f0-9]{64}$/.test(
+                data.token || ""
+            )
         ) {
+
             throw new Error(
                 "Impossible de créer le dossier."
             );
@@ -985,6 +1091,7 @@ async function createDossier() {
         }).toString();
 
         $("clientLink").value = url.href;
+
         $("sharePanel").hidden = false;
 
         showMessage("Dossier créé.");
@@ -998,13 +1105,21 @@ async function createDossier() {
     } finally {
 
         busy = false;
+
         $("createButton").disabled = false;
     }
 }
 
+// ==========================================
+// PARTAGE DU FORMULAIRE
+// ==========================================
+
 async function copyLink() {
 
-    if (!authorized || !$("clientLink").value) {
+    if (
+        !authorized ||
+        !$("clientLink").value
+    ) {
         return;
     }
 
@@ -1029,12 +1144,17 @@ async function copyLink() {
 
 async function shareLink() {
 
-    if (!authorized || !$("clientLink").value) {
+    if (
+        !authorized ||
+        !$("clientLink").value
+    ) {
         return;
     }
 
     if (!navigator.share) {
+
         await copyLink();
+
         return;
     }
 
@@ -1049,6 +1169,7 @@ async function shareLink() {
     } catch (error) {
 
         if (error.name !== "AbortError") {
+
             showError(
                 "Partage indisponible. Utilise Copier le lien."
             );
@@ -1056,11 +1177,16 @@ async function shareLink() {
     }
 }
 
+// ==========================================
+// LISTE DES DOSSIERS
+// ==========================================
+
 async function refreshDossiers() {
 
     if (!authorized) return;
 
     const epoch = sessionEpoch;
+
     const request = ++refreshEpoch;
 
     $("refreshButton").disabled = true;
@@ -1079,7 +1205,11 @@ async function refreshDossiers() {
             return;
         }
 
-        if (error || !Array.isArray(data)) {
+        if (
+            error ||
+            !Array.isArray(data)
+        ) {
+
             throw new Error(
                 "Impossible de charger les dossiers."
             );
@@ -1091,7 +1221,14 @@ async function refreshDossiers() {
 
     } catch (error) {
 
-        showError(error.message);
+        if (
+            authorized &&
+            epoch === sessionEpoch &&
+            request === refreshEpoch
+        ) {
+
+            showError(error.message);
+        }
 
     } finally {
 
@@ -1102,16 +1239,20 @@ async function refreshDossiers() {
 function renderDossiers() {
 
     const container = $("dossierList");
+
     const filter = $("filter").value;
 
     container.replaceChildren();
 
     $("draftCount").textContent =
-        dossiers.filter(d => d.status === "draft").length;
+        dossiers.filter(
+            d => d.status === "draft"
+        ).length;
 
     $("reviewCount").textContent =
         dossiers.filter(d =>
-            ["submitted", "reviewed"].includes(d.status)
+            ["submitted", "reviewed"]
+                .includes(d.status)
         ).length;
 
     $("approvedCount").textContent =
@@ -1122,16 +1263,23 @@ function renderDossiers() {
 
     const filtered = dossiers.filter(d => {
 
-        if (filter === "all") return true;
+        if (filter === "all") {
+            return true;
+        }
 
         if (filter === "review") {
+
             return ["submitted", "reviewed"]
                 .includes(d.status);
         }
 
         if (filter === "approved") {
-            return ["approved", "completed", "archived"]
-                .includes(d.status);
+
+            return [
+                "approved",
+                "completed",
+                "archived"
+            ].includes(d.status);
         }
 
         return d.status === filter;
@@ -1140,50 +1288,66 @@ function renderDossiers() {
     if (!filtered.length) {
 
         const p = document.createElement("p");
+
         p.className = "notice";
+
         p.textContent = "Aucun dossier.";
 
         container.appendChild(p);
+
         return;
     }
 
     for (const dossier of filtered) {
 
-        const block = document.createElement("div");
+        const block =
+            document.createElement("div");
+
         block.className = "dossier";
 
-        const title = document.createElement("strong");
+        const title =
+            document.createElement("strong");
 
         title.textContent =
             dossier.source === "event"
                 ? "Soirée / Événement"
                 : "Salon";
 
-        const date = document.createElement("p");
+        const date =
+            document.createElement("p");
 
         date.className = "notice";
-        date.textContent = formatDate(dossier.created_at);
 
-        const status = document.createElement("span");
+        date.textContent =
+            formatDate(dossier.created_at);
+
+        const status =
+            document.createElement("span");
 
         status.className =
             "status " + (
-                Object.hasOwn(STATUS, dossier.status)
+                Object.hasOwn(
+                    STATUS,
+                    dossier.status
+                )
                     ? dossier.status
                     : ""
             );
 
         status.textContent =
-            STATUS[dossier.status] || "Statut inconnu";
+            STATUS[dossier.status] ||
+            "Statut inconnu";
 
-        const reference = document.createElement("p");
+        const reference =
+            document.createElement("p");
 
         reference.className = "notice";
 
         reference.textContent =
             "Référence : " +
             String(dossier.reference || "")
-                .slice(0, 8).toUpperCase();
+                .slice(0, 8)
+                .toUpperCase();
 
         block.append(
             title,
@@ -1199,7 +1363,8 @@ function renderDossiers() {
 
             button.className = "secondary";
 
-            button.textContent = "Consulter le dossier";
+            button.textContent =
+                "Consulter le dossier";
 
             button.addEventListener(
                 "click",
@@ -1213,6 +1378,10 @@ function renderDossiers() {
     }
 }
 
+// ==========================================
+// CONSULTATION D'UN DOSSIER
+// ==========================================
+
 async function readDossier(id) {
 
     if (!authorized || busy) return;
@@ -1220,6 +1389,7 @@ async function readDossier(id) {
     clearMessages();
 
     const epoch = sessionEpoch;
+
     const request = ++readEpoch;
 
     clearSensitiveData();
@@ -1228,7 +1398,9 @@ async function readDossier(id) {
 
         const { data, error } = await db.rpc(
             "oya_documents_read",
-            { p_dossier_id: id }
+            {
+                p_dossier_id: id
+            }
         );
 
         if (
@@ -1240,18 +1412,23 @@ async function readDossier(id) {
         }
 
         if (error || !data) {
+
             throw new Error(
                 "Impossible de consulter ce dossier."
             );
         }
 
-        const metadata = data.dossier || data;
-        const documents = data.documents || [];
+        const metadata =
+            data.dossier || data;
+
+        const documents =
+            data.documents || [];
 
         if (
             metadata.id !== id ||
             !Array.isArray(documents)
         ) {
+
             throw new Error(
                 "Structure du dossier incompatible."
             );
@@ -1278,6 +1455,7 @@ async function readDossier(id) {
             !Array.isArray(content.health) ||
             content.test_mode !== true
         ) {
+
             throw new Error(
                 "Contenu du dossier incohérent."
             );
@@ -1287,9 +1465,11 @@ async function readDossier(id) {
 
         if (content.minor === true) {
 
-            const parentDocument = documents.find(d =>
-                d.document_type === "parental_authorization"
-            );
+            const parentDocument =
+                documents.find(d =>
+                    d.document_type ===
+                    "parental_authorization"
+                );
 
             parent = await verifyDocument(
                 parentDocument,
@@ -1299,15 +1479,21 @@ async function readDossier(id) {
             if (
                 parent.data.reference !==
                     metadata.reference ||
+
                 parent.data.consent_accepted !== true ||
+
                 !parent.data.representative ||
+
                 parent.data.minor?.birth_date !==
                     content.identity.birth_date ||
+
                 parent.data.minor?.last_name !==
                     content.identity.last_name ||
+
                 parent.data.minor?.first_name !==
                     content.identity.first_name
             ) {
+
                 throw new Error(
                     "Autorisation parentale incohérente."
                 );
@@ -1323,10 +1509,12 @@ async function readDossier(id) {
 
             if (
                 artist.document_hash !== verified.hash ||
+
                 !validSignature(
                     getSignaturePayload(artist)
                 )
             ) {
+
                 throw new Error(
                     "Signature tatoueuse incohérente."
                 );
@@ -1362,16 +1550,29 @@ async function readDossier(id) {
 
         clearSensitiveData();
 
+        $("detailPanel").hidden = true;
+        $("dashboard").hidden = false;
+
         showError(error.message);
     }
 }
 
+// ==========================================
+// AFFICHAGE DU DOSSIER
+// ==========================================
+
 function renderDetail() {
 
-    const { metadata, content, verified, parent, artist } =
-        current;
+    const {
+        metadata,
+        content,
+        verified,
+        parent,
+        artist
+    } = current;
 
     $("dashboard").hidden = true;
+
     $("detailPanel").hidden = false;
 
     addLine(
@@ -1383,7 +1584,8 @@ function renderDetail() {
     addLine(
         $("detailMetadata"),
         "Statut",
-        STATUS[metadata.status] || metadata.status
+        STATUS[metadata.status] ||
+        metadata.status
     );
 
     addLine(
@@ -1393,13 +1595,29 @@ function renderDetail() {
     );
 
     const identity = content.identity;
+
     const prestation = content.prestation;
 
-    const identityContainer = $("identityDetails");
+    const identityContainer =
+        $("identityDetails");
 
-    addLine(identityContainer, "Nom", identity.last_name);
-    addLine(identityContainer, "Prénom", identity.first_name);
-    addLine(identityContainer, "Adresse", identity.address);
+    addLine(
+        identityContainer,
+        "Nom",
+        identity.last_name
+    );
+
+    addLine(
+        identityContainer,
+        "Prénom",
+        identity.first_name
+    );
+
+    addLine(
+        identityContainer,
+        "Adresse",
+        identity.address
+    );
 
     addLine(
         identityContainer,
@@ -1407,10 +1625,29 @@ function renderDetail() {
         identity.birth_date
     );
 
-    addLine(identityContainer, "Âge déclaré", identity.age);
-    addLine(identityContainer, "Téléphone", identity.phone);
-    addLine(identityContainer, "Lieu", prestation.venue);
-    addLine(identityContainer, "Date", content.date);
+    addLine(
+        identityContainer,
+        "Âge déclaré",
+        identity.age
+    );
+
+    addLine(
+        identityContainer,
+        "Téléphone",
+        identity.phone
+    );
+
+    addLine(
+        identityContainer,
+        "Lieu",
+        prestation.venue
+    );
+
+    addLine(
+        identityContainer,
+        "Date",
+        content.date
+    );
 
     addLine(
         identityContainer,
@@ -1446,7 +1683,8 @@ function renderDetail() {
         const representative =
             parent.data.representative;
 
-        const container = $("parentDetails");
+        const container =
+            $("parentDetails");
 
         addLine(
             container,
@@ -1489,6 +1727,11 @@ function renderDetail() {
 
     $("existingArtistPanel").hidden = !artist;
 
+    $("downloadPdfButton").hidden =
+        !artist ||
+        !["approved", "completed", "archived"]
+            .includes(metadata.status);
+
     if (artist) {
 
         setSignatureImage(
@@ -1510,56 +1753,91 @@ function renderDetail() {
         content.minor !== true;
 
     requestAnimationFrame(() => {
+
         artistPad.redraw();
     });
 
-    window.scrollTo({ top: 0, behavior: "auto" });
+    window.scrollTo({
+        top: 0,
+        behavior: "auto"
+    });
 }
+
+// ==========================================
+// QUESTIONNAIRE DE SANTE
+// ==========================================
 
 function renderHealth(answers) {
 
-    const container = $("healthDetails");
+    const container =
+        $("healthDetails");
+
     container.replaceChildren();
 
     let attentionCount = 0;
 
-    const neutralQuestions = ["q10", "q11"];
+    const neutralQuestions = [
+        "q10",
+        "q11"
+    ];
 
     for (const item of answers) {
 
+        const invalid =
+            !["Oui", "Non"]
+                .includes(item.answer);
+
         const attention =
-            item.id === "q12"
-                ? item.answer !== "Oui"
-                : !neutralQuestions.includes(item.id) &&
-                    item.answer === "Oui";
+            invalid ||
+            (
+                item.id === "q12"
 
-        if (attention) attentionCount++;
+                    ? item.answer !== "Oui"
 
-        const block = document.createElement("div");
+                    : !neutralQuestions.includes(item.id) &&
+                        item.answer === "Oui"
+            );
+
+        if (attention) {
+            attentionCount++;
+        }
+
+        const block =
+            document.createElement("div");
+
         block.className = "question";
 
-        const question = document.createElement("div");
+        const question =
+            document.createElement("div");
 
         question.textContent =
             String(item.question || "");
 
-        const answer = document.createElement("div");
+        const answer =
+            document.createElement("div");
 
         answer.className =
-            attention ? "answer attention" : "answer";
+            attention
+                ? "answer attention"
+                : "answer";
 
         answer.textContent =
-            ["Oui", "Non"].includes(item.answer)
-                ? item.answer
-                : "Réponse invalide ou manquante";
+            invalid
+                ? "Réponse invalide ou manquante"
+                : item.answer;
 
-        block.append(question, answer);
+        block.append(
+            question,
+            answer
+        );
 
         if (item.details) {
 
-            const details = document.createElement("p");
+            const details =
+                document.createElement("p");
 
             details.className = "preformatted";
+
             details.textContent = item.details;
 
             block.appendChild(details);
@@ -1570,23 +1848,37 @@ function renderHealth(answers) {
 
     $("healthWarning").textContent =
         attentionCount > 0
+
             ? `${attentionCount} réponse(s) à examiner avec le client. Aucune décision médicale automatique.`
+
             : "Aucune réponse signalée par le filtre. La vérification complète du questionnaire reste obligatoire.";
 }
+
+// ==========================================
+// SIGNATURE TACTILE
+// ==========================================
 
 function createSignaturePad(canvas) {
 
     const ctx = canvas.getContext("2d");
 
     let strokes = [];
+
     let active = null;
+
     let pointer = null;
 
     function redraw() {
 
-        const rect = canvas.getBoundingClientRect();
+        const rect =
+            canvas.getBoundingClientRect();
 
-        if (!rect.width || !rect.height) return;
+        if (
+            !rect.width ||
+            !rect.height
+        ) {
+            return;
+        }
 
         const ratio = Math.min(
             window.devicePixelRatio || 1,
@@ -1602,19 +1894,25 @@ function createSignaturePad(canvas) {
         ctx.fillStyle = "#fff";
 
         ctx.fillRect(
-            0, 0,
+            0,
+            0,
             canvas.width,
             canvas.height
         );
 
         ctx.strokeStyle = "#111";
+
         ctx.lineWidth = 2.2 * ratio;
+
         ctx.lineCap = "round";
+
         ctx.lineJoin = "round";
 
         for (const stroke of strokes) {
 
-            if (stroke.length < 2) continue;
+            if (stroke.length < 2) {
+                continue;
+            }
 
             ctx.beginPath();
 
@@ -1637,63 +1935,101 @@ function createSignaturePad(canvas) {
 
     function point(event) {
 
-        const rect = canvas.getBoundingClientRect();
+        const rect =
+            canvas.getBoundingClientRect();
 
         return {
-            x: Math.max(0, Math.min(
-                1,
-                (event.clientX - rect.left) / rect.width
-            )),
-            y: Math.max(0, Math.min(
-                1,
-                (event.clientY - rect.top) / rect.height
-            ))
+
+            x: Math.max(
+                0,
+                Math.min(
+                    1,
+                    (event.clientX - rect.left) /
+                        rect.width
+                )
+            ),
+
+            y: Math.max(
+                0,
+                Math.min(
+                    1,
+                    (event.clientY - rect.top) /
+                        rect.height
+                )
+            )
         };
     }
 
-    canvas.addEventListener("pointerdown", event => {
+    canvas.addEventListener(
+        "pointerdown",
+        event => {
 
-        if (busy || pointer !== null) return;
+            if (
+                busy ||
+                pointer !== null
+            ) {
+                return;
+            }
 
-        event.preventDefault();
+            event.preventDefault();
 
-        pointer = event.pointerId;
+            pointer = event.pointerId;
 
-        canvas.setPointerCapture(pointer);
+            canvas.setPointerCapture(pointer);
 
-        active = [point(event)];
+            active = [point(event)];
 
-        strokes.push(active);
-    });
+            strokes.push(active);
+        }
+    );
 
-    canvas.addEventListener("pointermove", event => {
+    canvas.addEventListener(
+        "pointermove",
+        event => {
+
+            if (
+                busy ||
+                pointer !== event.pointerId ||
+                !active
+            ) {
+                return;
+            }
+
+            event.preventDefault();
+
+            active.push(point(event));
+
+            redraw();
+        }
+    );
+
+    function stop(event) {
 
         if (
-            busy ||
-            pointer !== event.pointerId ||
-            !active
+            event.pointerId !== pointer
         ) {
             return;
         }
 
-        event.preventDefault();
-
-        active.push(point(event));
-
-        redraw();
-    });
-
-    function stop(event) {
-
-        if (event.pointerId !== pointer) return;
-
         pointer = null;
+
         active = null;
     }
 
-    canvas.addEventListener("pointerup", stop);
-    canvas.addEventListener("pointercancel", stop);
-    canvas.addEventListener("lostpointercapture", stop);
+    canvas.addEventListener(
+        "pointerup",
+        stop
+    );
+
+    canvas.addEventListener(
+        "pointercancel",
+        stop
+    );
+
+    canvas.addEventListener(
+        "lostpointercapture",
+        stop
+    );
 
     return {
 
@@ -1702,7 +2038,9 @@ function createSignaturePad(canvas) {
         clear() {
 
             strokes = [];
+
             active = null;
+
             pointer = null;
 
             redraw();
@@ -1712,15 +2050,24 @@ function createSignaturePad(canvas) {
 
             return strokes.some(stroke => {
 
-                if (stroke.length < 3) return false;
+                if (stroke.length < 3) {
+                    return false;
+                }
 
                 let distance = 0;
 
-                for (let i = 1; i < stroke.length; i++) {
+                for (
+                    let i = 1;
+                    i < stroke.length;
+                    i++
+                ) {
 
                     distance += Math.hypot(
-                        stroke[i].x - stroke[i - 1].x,
-                        stroke[i].y - stroke[i - 1].y
+                        stroke[i].x -
+                            stroke[i - 1].x,
+
+                        stroke[i].y -
+                            stroke[i - 1].y
                     );
                 }
 
@@ -1731,6 +2078,7 @@ function createSignaturePad(canvas) {
         export() {
 
             if (!this.valid()) {
+
                 throw new Error(
                     "Signature manquante."
                 );
@@ -1738,10 +2086,16 @@ function createSignaturePad(canvas) {
 
             redraw();
 
-            return canvas.toDataURL("image/png");
+            return canvas.toDataURL(
+                "image/png"
+            );
         }
     };
 }
+
+// ==========================================
+// VALIDATION DU DOSSIER
+// ==========================================
 
 function setApprovalBusy(value) {
 
@@ -1753,8 +2107,10 @@ function setApprovalBusy(value) {
         "backButton",
         "clearSignatureButton",
         "reviewConfirmed",
-        "parentVerified"
+        "parentVerified",
+        "downloadPdfButton"
     ]) {
+
         $(id).disabled = value;
     }
 }
@@ -1768,6 +2124,7 @@ function validateForApproval() {
         content.contract.design_accepted !== true ||
         content.consent_accepted !== true
     ) {
+
         throw new Error(
             "Consentement client incomplet."
         );
@@ -1777,7 +2134,10 @@ function validateForApproval() {
         content.identity.birth_date || ""
     );
 
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(birth)) {
+    if (
+        !/^\d{4}-\d{2}-\d{2}$/.test(birth)
+    ) {
+
         throw new Error(
             "Date de naissance invalide."
         );
@@ -1800,6 +2160,7 @@ function validateForApproval() {
         birthDate.getDate() !== day ||
         birthDate > now
     ) {
+
         throw new Error(
             "Date de naissance invalide."
         );
@@ -1809,19 +2170,23 @@ function validateForApproval() {
 
     if (
         now.getMonth() < month - 1 ||
+
         (
             now.getMonth() === month - 1 &&
             now.getDate() < day
         )
     ) {
+
         age--;
     }
 
     if (
         age < 16 ||
         age > 120 ||
-        (age < 18 && !current.parent)
+        (age < 18 && !current.parent) ||
+        (age < 18 && content.minor !== true)
     ) {
+
         throw new Error(
             "Conditions d'âge ou autorisation non respectées."
         );
@@ -1829,10 +2194,26 @@ function validateForApproval() {
 
     const requiredQuestions = [
         "q1",
-        "q2a", "q2b", "q2c", "q2d", "q2e",
-        "q2f", "q2g", "q2h", "q2i",
-        "q3", "q4", "q5", "q6", "q7", "q8",
-        "q9", "q10", "q11", "q12", "q13"
+        "q2a",
+        "q2b",
+        "q2c",
+        "q2d",
+        "q2e",
+        "q2f",
+        "q2g",
+        "q2h",
+        "q2i",
+        "q3",
+        "q4",
+        "q5",
+        "q6",
+        "q7",
+        "q8",
+        "q9",
+        "q10",
+        "q11",
+        "q12",
+        "q13"
     ];
 
     const answers = new Map();
@@ -1843,34 +2224,60 @@ function validateForApproval() {
             answers.has(item.id) ||
             !["Oui", "Non"].includes(item.answer)
         ) {
+
             throw new Error(
                 "Questionnaire incohérent."
             );
         }
 
-        answers.set(item.id, item);
+        answers.set(
+            item.id,
+            item
+        );
     }
 
-    if (answers.get("q10")?.answer === "Oui") {
+    if (
+        answers.get("q10")?.answer === "Oui"
+    ) {
+
         requiredQuestions.push("q10a");
     }
 
-    if (answers.get("q11")?.answer === "Oui") {
+    if (
+        answers.get("q11")?.answer === "Oui"
+    ) {
+
         requiredQuestions.push("q11a");
     }
 
     for (const id of requiredQuestions) {
 
         if (!answers.has(id)) {
+
             throw new Error(
                 "Questionnaire incomplet."
             );
         }
     }
 
+    if (
+        answers.size !==
+            requiredQuestions.length
+    ) {
+
+        throw new Error(
+            "Questionnaire incompatible."
+        );
+    }
+
     for (const id of [
-        "q1", "q2i", "q3", "q7",
-        "q9", "q10a", "q13"
+        "q1",
+        "q2i",
+        "q3",
+        "q7",
+        "q9",
+        "q10a",
+        "q13"
     ]) {
 
         const item = answers.get(id);
@@ -1879,6 +2286,7 @@ function validateForApproval() {
             item?.answer === "Oui" &&
             !String(item.details || "").trim()
         ) {
+
             throw new Error(
                 "Précisions manquantes dans le questionnaire."
             );
@@ -1886,50 +2294,80 @@ function validateForApproval() {
     }
 
     if (
-        !Number.isFinite(content.prestation.price) ||
+        !Number.isFinite(
+            content.prestation.price
+        ) ||
+
         content.prestation.price < 0 ||
+
         content.prestation.price > 100000
     ) {
-        throw new Error("Prix invalide.");
+
+        throw new Error(
+            "Prix invalide."
+        );
     }
 
-    if (!$("reviewConfirmed").checked) {
+    if (
+        !$("reviewConfirmed").checked
+    ) {
+
         throw new Error(
             "Confirme la vérification du dossier."
         );
     }
 
     if (
-        (age < 18 || content.minor === true) &&
+        (
+            age < 18 ||
+            content.minor === true
+        ) &&
+
         !$("parentVerified").checked
     ) {
+
         throw new Error(
             "Confirme la vérification du représentant légal."
         );
     }
 
     if (!artistPad.valid()) {
+
         throw new Error(
             "Appose ta signature."
         );
     }
 }
 
+// ==========================================
+// APPROBATION
+// ==========================================
+
 async function approveDossier() {
 
-    if (!authorized || !current || busy) return;
+    if (
+        !authorized ||
+        !current ||
+        busy
+    ) {
+        return;
+    }
 
     clearMessages();
 
     const epoch = sessionEpoch;
+
     const id = current.metadata.id;
 
     try {
 
         validateForApproval();
 
-        const signature = artistPad.export();
-        const hash = current.verified.hash;
+        const signature =
+            artistPad.export();
+
+        const hash =
+            current.verified.hash;
 
         setApprovalBusy(true);
 
@@ -1943,11 +2381,15 @@ async function approveDossier() {
             }
         );
 
-        if (!authorized || epoch !== sessionEpoch) {
+        if (
+            !authorized ||
+            epoch !== sessionEpoch
+        ) {
             return;
         }
 
         if (error) {
+
             throw new Error(
                 "Validation non confirmée. Actualise le dossier avant de recommencer."
             );
@@ -1957,9 +2399,14 @@ async function approveDossier() {
 
         await readDossier(id);
 
-        if (current?.metadata.status === "approved") {
+        if (
+            current?.metadata.status ===
+                "approved"
+        ) {
 
-            showMessage("Dossier signé et validé.");
+            showMessage(
+                "Dossier signé et validé."
+            );
 
         } else {
 
@@ -1978,19 +2425,32 @@ async function approveDossier() {
     }
 }
 
+// ==========================================
+// REFUS
+// ==========================================
+
 async function refuseDossier() {
 
-    if (!authorized || !current || busy) return;
+    if (
+        !authorized ||
+        !current ||
+        busy
+    ) {
+        return;
+    }
 
-    if (!window.confirm(
-        "Confirmer le refus de cette prestation ?"
-    )) {
+    if (
+        !window.confirm(
+            "Confirmer le refus de cette prestation ?"
+        )
+    ) {
         return;
     }
 
     clearMessages();
 
     const epoch = sessionEpoch;
+
     const id = current.metadata.id;
 
     setApprovalBusy(true);
@@ -1999,14 +2459,20 @@ async function refuseDossier() {
 
         const { error } = await db.rpc(
             "oya_documents_refuse",
-            { p_dossier_id: id }
+            {
+                p_dossier_id: id
+            }
         );
 
-        if (!authorized || epoch !== sessionEpoch) {
+        if (
+            !authorized ||
+            epoch !== sessionEpoch
+        ) {
             return;
         }
 
         if (error) {
+
             throw new Error(
                 "Impossible de confirmer le refus."
             );
@@ -2016,9 +2482,14 @@ async function refuseDossier() {
 
         await readDossier(id);
 
-        if (current?.metadata.status === "refused") {
+        if (
+            current?.metadata.status ===
+                "refused"
+        ) {
 
-            showMessage("Dossier refusé.");
+            showMessage(
+                "Dossier refusé."
+            );
 
         } else {
 
@@ -2037,6 +2508,109 @@ async function refuseDossier() {
     }
 }
 
+// ==========================================
+// GENERATION ET TELECHARGEMENT DU PDF
+// ==========================================
+
+async function downloadPdf() {
+
+    if (
+        !authorized ||
+        !current ||
+        busy
+    ) {
+        return;
+    }
+
+    if (
+        !current.artist ||
+
+        !["approved", "completed", "archived"]
+            .includes(current.metadata.status)
+    ) {
+
+        showError(
+            "Le dossier doit être signé et validé."
+        );
+
+        return;
+    }
+
+    clearMessages();
+
+    const epoch = sessionEpoch;
+
+    const dossier = current;
+
+    const request = readEpoch;
+
+    const button =
+        $("downloadPdfButton");
+
+    setApprovalBusy(true);
+
+    button.textContent =
+        "Génération du PDF...";
+
+    try {
+
+        if (
+            !window.OYA_PDF ||
+            !window.jspdf?.jsPDF
+        ) {
+
+            throw new Error(
+                "Module PDF indisponible. Actualise la page."
+            );
+        }
+
+        const result =
+            await OYA_PDF.generate(dossier);
+
+        if (
+            !authorized ||
+            epoch !== sessionEpoch ||
+            request !== readEpoch ||
+            current !== dossier
+        ) {
+
+            return;
+        }
+
+        result.pdf.save(
+            result.filename
+        );
+
+        showMessage(
+            "PDF généré. Vérifie son téléchargement."
+        );
+
+    } catch (error) {
+
+        if (
+            authorized &&
+            epoch === sessionEpoch
+        ) {
+
+            showError(
+                error.message ||
+                "Impossible de générer le PDF."
+            );
+        }
+
+    } finally {
+
+        setApprovalBusy(false);
+
+        button.textContent =
+            "Télécharger le dossier PDF";
+    }
+}
+
+// ==========================================
+// INITIALISATION
+// ==========================================
+
 function initialize() {
 
     try {
@@ -2047,6 +2621,7 @@ function initialize() {
             !window.supabase ||
             !window.OYA_DOCUMENTS_CONFIG
         ) {
+
             throw new Error(
                 "Configuration OYA indisponible."
             );
@@ -2056,12 +2631,18 @@ function initialize() {
             window.OYA_DOCUMENTS_CONFIG;
 
         db = window.supabase.createClient(
+
             config.SUPABASE_URL,
+
             config.SUPABASE_PUBLISHABLE_KEY,
+
             {
                 auth: {
+
                     persistSession: false,
+
                     autoRefreshToken: true,
+
                     detectSessionInUrl: false
                 }
             }
@@ -2074,6 +2655,7 @@ function initialize() {
         db.auth.onAuthStateChange(event => {
 
             if (event === "SIGNED_OUT") {
+
                 resetApplication();
             }
         });
@@ -2085,6 +2667,10 @@ function initialize() {
         $("loginButton").disabled = true;
     }
 }
+
+// ==========================================
+// EVENEMENTS
+// ==========================================
 
 $("loginForm").addEventListener(
     "submit",
@@ -2115,7 +2701,10 @@ $("openClientButton").addEventListener(
     "click",
     () => {
 
-        if (authorized && $("clientLink").value) {
+        if (
+            authorized &&
+            $("clientLink").value
+        ) {
 
             window.open(
                 $("clientLink").value,
@@ -2152,7 +2741,13 @@ $("backButton").addEventListener(
 
 $("clearSignatureButton").addEventListener(
     "click",
-    () => artistPad?.clear()
+    () => {
+
+        if (!busy) {
+
+            artistPad?.clear();
+        }
+    }
 );
 
 $("approveButton").addEventListener(
@@ -2165,20 +2760,29 @@ $("refuseButton").addEventListener(
     refuseDossier
 );
 
+$("downloadPdfButton").addEventListener(
+    "click",
+    downloadPdf
+);
+
 window.addEventListener(
     "resize",
     () => artistPad?.redraw()
 );
 
-window.addEventListener("pagehide", event => {
+window.addEventListener(
+    "pagehide",
+    event => {
 
-    if (event.persisted) {
+        if (event.persisted) {
 
-        resetApplication();
+            resetApplication();
 
-        db?.auth.signOut().catch(() => {});
+            db?.auth.signOut()
+                .catch(() => {});
+        }
     }
-});
+);
 
 initialize();
 </script>
