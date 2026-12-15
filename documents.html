@@ -231,6 +231,7 @@ footer {
 
 <p id="loading">Ouverture du dossier...</p>
 <p id="error" role="alert"></p>
+<p><a href="./" style="color:var(--gold)">Retour à la file d’attente</a></p>
 
 <div id="application" hidden>
 
@@ -505,9 +506,10 @@ footer {
 </p>
 
 <p id="finalReference" class="notice"></p>
+<button id="returnQueue" hidden type="button" onclick="location.replace('./')">Retour à la file d’attente</button>
 
 <p>
-    Tu peux maintenant fermer cette page.
+    Tu peux maintenant retrouver ta position dans la file d’attente.
 </p>
 
 </section>
@@ -1521,6 +1523,11 @@ async function submitDossier() {
         $("summary").replaceChildren();
 
         showStep(5);
+        if (session.source === "event") {
+            $("returnQueue").hidden = false;
+            const queueTicket = localStorage.getItem("oya_ticket");
+            if (queueTicket) sessionStorage.setItem("oya_document_done", queueTicket);
+        }
 
     } catch (error) {
 
