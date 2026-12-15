@@ -356,12 +356,11 @@ footer {
 
 <section class="panel">
 
-<h2>Nouveau dossier</h2>
+<h2>Nouveau dossier en salon</h2>
 
 <label for="source">Type de prestation</label>
 
 <select id="source">
-    <option value="event">Soirée / Événement</option>
     <option value="studio">Salon</option>
 </select>
 
@@ -1005,6 +1004,8 @@ async function login(event) {
         showDashboard();
 
         await refreshDossiers();
+        busy = false;
+        await openRequestedDossier();
 
     } catch (error) {
 
@@ -1434,6 +1435,11 @@ async function readDossier(id) {
             );
         }
 
+        if (metadata.status === "draft") {
+            showDashboard();
+            showMessage("Le client n’a pas encore transmis son dossier. Actualise lorsqu’il a terminé.");
+            return;
+        }
         const mainDocument = documents.find(d =>
             d.document_type === "tattoo_dossier" &&
             Number(d.document_version) === 1
@@ -2611,6 +2617,20 @@ async function downloadPdf() {
 // INITIALISATION
 // ==========================================
 
+async function openRequestedDossier() {
+    const id = new URLSearchParams(location.search).get("dossier");
+    if (id && /^[a-f0-9-]{36}$/i.test(id)) await readDossier(id);
+}
+async function restoreArtistSession() {
+    const {data} = await db.auth.getSession();
+    if (!data?.session) return;
+    const result = await db.rpc("oya_documents_session");
+    if (result.error || result.data?.authorized !== true || result.data.role !== "artist") {
+        await db.auth.signOut(); return;
+    }
+    authorized = true; sessionEpoch++; showDashboard();
+    await refreshDossiers(); await openRequestedDossier();
+}
 function initialize() {
 
     try {
@@ -2639,7 +2659,8 @@ function initialize() {
             {
                 auth: {
 
-                    persistSession: false,
+                    persistSession: true,
+                    storage: sessionStorage,
 
                     autoRefreshToken: true,
 
@@ -2717,7 +2738,7 @@ $("openClientButton").addEventListener(
 
 $("refreshButton").addEventListener(
     "click",
-    refreshDossiers
+    async () => { await refreshDossiers(); await openRequestedDossier(); }
 );
 
 $("filter").addEventListener(
@@ -2785,6 +2806,7 @@ window.addEventListener(
 );
 
 initialize();
+if(db) void restoreArtistSession().catch(()=>showError("Connexion indisponible."));
 </script>
 
 </body>
