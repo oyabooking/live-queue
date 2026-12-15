@@ -8,6 +8,7 @@
 <meta name="robots" content="noindex,nofollow">
 
 <title>OYA — Espace tatoueuse</title>
+<meta name="oya-version" content="1.5.3-connexion-unique">
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./documents-config.js"></script>
@@ -316,10 +317,20 @@ footer {
 
 <p id="error" role="alert"></p>
 <p id="message" role="status"></p>
+<p id="sessionStatus" role="status" hidden>Vérification de la connexion…</p>
 
 <!-- CONNEXION -->
 
-<section class="panel" id="loginPanel">
+<section class="panel" id="queueAccessPanel" hidden>
+    <h2>Connexion Live Queue</h2>
+    <p>Vérifie ta connexion à Live Queue, puis réessaie.</p>
+    <div class="actions">
+        <a class="button secondary" href="./?admin=1">Retour Live Queue</a>
+        <button id="retryQueueAccess" type="button">Réessayer</button>
+    </div>
+</section>
+
+<section class="panel" id="loginPanel" hidden>
 
 <h2>Connexion</h2>
 
@@ -463,11 +474,6 @@ footer {
 <!-- CONSULTATION DU DOSSIER -->
 
 <div id="detailPanel" hidden>
-
-<button id="backButton"
-        class="secondary">
-    Retour aux dossiers
-</button>
 
 <section class="panel">
 
@@ -629,6 +635,15 @@ footer {
 
 </section>
 
+<div class="actions">
+    <button id="backButton" class="secondary">
+        Retour aux dossiers
+    </button>
+    <button id="detailQueueButton" type="button" class="secondary">
+        Live Queue
+    </button>
+</div>
+
 </div>
 
 <footer>
@@ -671,6 +686,7 @@ let artistPad = null;
 let sessionEpoch = 0;
 let readEpoch = 0;
 let refreshEpoch = 0;
+let restoreEpoch = 0;
 
 // ==========================================
 // OUTILS
@@ -935,6 +951,7 @@ function showDashboard() {
     clearSensitiveData();
 
     $("loginPanel").hidden = true;
+    $("queueAccessPanel").hidden = true;
     $("detailPanel").hidden = true;
     $("dashboard").hidden = false;
 }
@@ -944,7 +961,11 @@ function resetApplication() {
     sessionEpoch++;
     readEpoch++;
     refreshEpoch++;
+    restoreEpoch++;
 
+    setApprovalBusy(false);
+    $("sessionStatus").hidden = true;
+    $("loginButton").disabled = false;
     authorized = false;
     dossiers = [];
     queueSnapshot = {available: false, byId: new Map()};
@@ -965,6 +986,7 @@ function resetApplication() {
     $("dashboard").hidden = true;
     $("detailPanel").hidden = true;
     $("loginPanel").hidden = false;
+    $("queueAccessPanel").hidden = true;
 
     $("password").value = "";
 }
@@ -1006,17 +1028,12 @@ async function login(event) {
         const { data, error: roleError } =
             await db.rpc("oya_documents_session");
 
-        if (
-            roleError ||
-            data?.authorized !== true ||
-            data.role !== "artist"
-        ) {
-
-            await db.auth.signOut();
-
-            throw new Error(
-                "Accès non autorisé."
-            );
+        if (roleError) {
+            throw new Error("Vérification indisponible. Actualise la page pour réutiliser ta connexion.");
+        }
+        if (data?.authorized !== true || data.role !== "artist") {
+            await db.auth.signOut({scope: "local"});
+            throw new Error("Accès non autorisé.");
         }
 
         authorized = true;
@@ -1025,9 +1042,8 @@ async function login(event) {
 
         showDashboard();
 
-        await refreshDossiers();
         busy = false;
-        await openRequestedDossier();
+        await openInitialDestination();
 
     } catch (error) {
 
@@ -1051,11 +1067,12 @@ async function logout() {
 
     try {
 
-        await db.auth.signOut();
+        const {error} = await db.auth.signOut({scope: "local"});
+        if (error) showError("Déconnexion serveur non confirmée. Ferme cet onglet par sécurité.");
 
     } catch {
 
-        // Les données affichées sont déjà effacées.
+        showError("Déconnexion non confirmée. Ferme cet onglet par sécurité.");
     }
 }
 
@@ -1204,8 +1221,21 @@ async function shareLink() {
 // LISTE DES DOSSIERS
 // ==========================================
 
+function getQueueDb() {
+    if (typeof OYA_URL !== "string" || typeof OYA_KEY !== "string") return null;
+    if (!queueDb) {
+        queueDb = window.supabase.createClient(OYA_URL, OYA_KEY, {
+            auth: {
+                persistSession: true,
+                autoRefreshToken: false,
+                detectSessionInUrl: false
+            }
+        });
+    }
+    return queueDb;
+}
+
 // Lit la file uniquement avec la session de la Live Queue existante.
-// Le compte du projet Documents n'est jamais utilisé sur l'autre projet.
 async function loadQueueSnapshot() {
     const unavailable = {available: false, byId: new Map()};
     if (typeof OYA_URL !== "string" || typeof OYA_KEY !== "string") {
@@ -1214,15 +1244,7 @@ async function loadQueueSnapshot() {
     const controller = new AbortController();
     let timeout;
     try {
-        if (!queueDb) {
-            queueDb = window.supabase.createClient(OYA_URL, OYA_KEY, {
-                auth: {
-                    persistSession: true,
-                    autoRefreshToken: false,
-                    detectSessionInUrl: false
-                }
-            });
-        }
+        getQueueDb();
         const read = async () => {
             const result = await queueDb.auth.getSession();
             if (result.error || !result.data?.session) return unavailable;
@@ -2227,6 +2249,7 @@ function setApprovalBusy(value) {
         "approveButton",
         "refuseButton",
         "backButton",
+        "detailQueueButton",
         "clearSignatureButton",
         "reviewConfirmed",
         "parentVerified",
@@ -2733,19 +2756,168 @@ async function downloadPdf() {
 // INITIALISATION
 // ==========================================
 
-async function openRequestedDossier() {
+function requestedDossierId() {
     const id = new URLSearchParams(location.search).get("dossier");
-    if (id && /^[a-f0-9-]{36}$/i.test(id)) await readDossier(id);
+    return id && /^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(id) ? id : null;
 }
-async function restoreArtistSession() {
-    const {data} = await db.auth.getSession();
-    if (!data?.session) return;
-    const result = await db.rpc("oya_documents_session");
-    if (result.error || result.data?.authorized !== true || result.data.role !== "artist") {
-        await db.auth.signOut(); return;
+async function openRequestedDossier() {
+    const id = requestedDossierId();
+    if (id) await readDossier(id);
+}
+async function openInitialDestination() {
+    if (requestedDossierId()) {
+        // Accès direct : inutile de charger toute la liste avant le dossier.
+        await openRequestedDossier();
+        if (authorized && !current) await refreshDossiers();
+    } else {
+        await refreshDossiers();
     }
-    authorized = true; sessionEpoch++; showDashboard();
-    await refreshDossiers(); await openRequestedDossier();
+}
+// Échange la session Live Queue contre une session Documents uniquement
+// via la fonction serveur qui vérifie l'identité et les deux rôles.
+async function connectFromQueue(queueSession) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 20000);
+    try {
+        const response = await fetch(
+            OYA_URL.replace(/\/+$/, "") + "/functions/v1/oya-documents-admin-session",
+            {
+                method: "POST",
+                headers: {
+                    "Authorization": "Bearer " + queueSession.access_token,
+                    "apikey": OYA_KEY,
+                    "Content-Type": "application/json"
+                },
+                body: "{}",
+                credentials: "omit",
+                cache: "no-store",
+                redirect: "error",
+                referrerPolicy: "no-referrer",
+                signal: controller.signal
+            }
+        );
+        if (!response.ok) {
+            if (response.status === 401) throw new Error("Connexion Live Queue expirée. Reconnecte-toi à Live Queue.");
+            if (response.status === 403) throw new Error("Ce compte Live Queue n'est pas autorisé dans les dossiers.");
+            throw new Error("Connexion automatique momentanément indisponible (HTTP " + response.status + ").");
+        }
+        const data = await response.json();
+        if (typeof data.access_token !== "string" || !data.access_token ||
+            typeof data.refresh_token !== "string" || !data.refresh_token) {
+            throw new Error("Connexion automatique non confirmée.");
+        }
+        const result = await db.auth.setSession({
+            access_token: data.access_token,
+            refresh_token: data.refresh_token
+        });
+        if (result.error || !result.data?.session) {
+            throw new Error("Connexion automatique non confirmée.");
+        }
+        return result.data.session;
+    } catch (error) {
+        if (controller.signal.aborted || error instanceof TypeError) {
+            throw new Error("Connexion automatique interrompue. Réessaie.");
+        }
+        throw error;
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+async function restoreArtistSession() {
+    if (!db || busy || authorized) return;
+    const request = ++restoreEpoch;
+    let queueMode = false;
+    busy = true;
+    clearMessages();
+    $("loginPanel").hidden = true;
+    $("queueAccessPanel").hidden = true;
+    $("sessionStatus").hidden = false;
+
+    try {
+        const queue = getQueueDb();
+        let queueSession = null;
+        let queueReadFailed = false;
+        if (queue) {
+            try {
+                const queueResult = await queue.auth.getSession();
+                queueSession = queueResult.data?.session || null;
+                queueReadFailed = !!queueResult.error;
+            } catch {
+                queueReadFailed = true;
+            }
+        }
+        if (request !== restoreEpoch) return;
+        queueMode = !!queueSession?.access_token;
+
+        const prior = await db.auth.getSession().catch(() => ({data: null, error: true}));
+        if (request !== restoreEpoch) return;
+        let documentsSession = prior.data?.session || null;
+        let newSession = false;
+        const matchingEmail = !queueMode ||
+            (typeof queueSession?.user?.email === "string" &&
+             typeof documentsSession?.user?.email === "string" &&
+             queueSession.user.email.toLowerCase() === documentsSession.user.email.toLowerCase());
+
+        if (queueMode && (!documentsSession || prior.error || !matchingEmail)) {
+            $("sessionStatus").textContent = "Ouverture automatique des dossiers…";
+            documentsSession = await connectFromQueue(queueSession);
+            newSession = true;
+            if (request !== restoreEpoch) return;
+        }
+        if (!documentsSession) {
+            if (queueReadFailed) {
+                queueMode = true;
+                throw new Error("Connexion Live Queue indisponible. Réessaie.");
+            }
+            if (prior.error) throw new Error("Connexion indisponible. Actualise la page.");
+            // Le salon peut toujours ouvrir directement les dossiers sans
+            // passer par Live Queue, en utilisant sa connexion habituelle.
+            return;
+        }
+
+        // L'autorisation côté Documents reste obligatoire, même après SSO.
+        // Si un ancien jeton Documents n'est plus accepté, tente une seule
+        // reconnexion automatique depuis la session Live Queue valide.
+        let result = await db.rpc("oya_documents_session");
+        if (request !== restoreEpoch) return;
+        if (queueMode && !newSession &&
+            (result.error || result.data?.authorized !== true || result.data?.role !== "artist")) {
+            $("sessionStatus").textContent = "Renouvellement automatique de la connexion…";
+            await connectFromQueue(queueSession);
+            if (request !== restoreEpoch) return;
+            result = await db.rpc("oya_documents_session");
+            if (request !== restoreEpoch) return;
+        }
+        if (result.error) throw new Error("Vérification indisponible. Réessaie.");
+        if (result.data?.authorized !== true || result.data.role !== "artist") {
+            await db.auth.signOut({scope: "local"});
+            if (queueMode) {
+                $("loginPanel").hidden = true;
+                $("queueAccessPanel").hidden = false;
+                showError("Ce compte n'est pas autorisé dans les dossiers.");
+            }
+            return;
+        }
+
+        authorized = true;
+        sessionEpoch++;
+        showDashboard();
+    } catch (error) {
+        if (request === restoreEpoch) showError(error.message);
+    } finally {
+        if (request === restoreEpoch) {
+            busy = false;
+            $("sessionStatus").hidden = true;
+            $("sessionStatus").textContent = "Vérification de la connexion…";
+            $("loginPanel").hidden = authorized || queueMode;
+            $("queueAccessPanel").hidden = authorized || !queueMode;
+        }
+    }
+
+    if (request === restoreEpoch && authorized) {
+        await openInitialDestination();
+    }
 }
 function initialize() {
 
@@ -2800,7 +2972,7 @@ function initialize() {
     } catch (error) {
 
         showError(error.message);
-
+        $("loginPanel").hidden = false;
         $("loginButton").disabled = true;
     }
 }
@@ -2813,6 +2985,9 @@ $("loginForm").addEventListener(
     "submit",
     login
 );
+$("retryQueueAccess").addEventListener("click", () => {
+    void restoreArtistSession().catch(()=>showError("Connexion indisponible."));
+});
 
 $("logoutButton").addEventListener(
     "click",
@@ -2870,11 +3045,21 @@ $("backButton").addEventListener(
 
         clearMessages();
 
+        // Une fois revenu à la liste, le bouton Actualiser ne rouvre pas
+        // automatiquement le dossier précédent.
+        const url = new URL(location.href);
+        url.searchParams.delete("dossier");
+        history.replaceState(null, "", url.pathname + url.search + url.hash);
+
         showDashboard();
 
         await refreshDossiers();
     }
 );
+
+$("detailQueueButton").addEventListener("click", () => {
+    if (!busy) location.assign("./?admin=1");
+});
 
 $("clearSignatureButton").addEventListener(
     "click",
@@ -2919,13 +3104,19 @@ window.addEventListener(
 
         if (event.persisted) {
 
+            // Efface les données médicales conservées dans la page en cache
+            // sans révoquer la session de cet onglet lors d'un aller-retour.
             resetApplication();
-
-            db?.auth.signOut()
-                .catch(() => {});
+            clearMessages();
         }
     }
 );
+
+window.addEventListener("pageshow", event => {
+    if (event.persisted && db) {
+        void restoreArtistSession().catch(()=>showError("Connexion indisponible."));
+    }
+});
 
 initialize();
 if(db) void restoreArtistSession().catch(()=>showError("Connexion indisponible."));
