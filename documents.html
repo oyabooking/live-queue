@@ -8,8 +8,8 @@
 <meta name="robots" content="noindex,nofollow">
 <title>OYA — Dossier tatouage</title>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./documents-config.js"></script>
+<script src="./config.js"></script>
 
 <style>
 :root {
@@ -646,7 +646,8 @@ const QUESTIONS = [
     }
 ];
 
-let db = null;
+let documentsConfig = null;
+let initialQueueTicket = null;
 let session = null;
 let token = null;
 let currentStep = 1;
@@ -665,6 +666,102 @@ function showError(message) {
 
 function clearError() {
     $("error").textContent = "";
+}
+
+// Appels publics limités aux deux fonctions de ce formulaire.
+// Le jeton du dossier et son contenu restent dans le corps HTTPS.
+async function documentRpc(name, args, timeoutMs = 25000) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+        const headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "apikey": documentsConfig.SUPABASE_PUBLISHABLE_KEY
+        };
+        // Compatibilité avec une ancienne clé anon JWT, si utilisée.
+        if (documentsConfig.SUPABASE_PUBLISHABLE_KEY.split(".").length === 3) {
+            headers.Authorization = "Bearer " + documentsConfig.SUPABASE_PUBLISHABLE_KEY;
+        }
+        const response = await fetch(
+            documentsConfig.SUPABASE_URL.replace(/\/+$/, "") + "/rest/v1/rpc/" + name,
+            {
+                method: "POST",
+                headers,
+                body: JSON.stringify(args),
+                signal: controller.signal,
+                credentials: "omit",
+                cache: "no-store",
+                redirect: "error",
+                referrerPolicy: "no-referrer"
+            }
+        );
+        let data;
+        try {
+            data = await response.json();
+        } catch (error) {
+            if (controller.signal.aborted) throw error;
+            throw new Error("Réponse du serveur illisible (HTTP " + response.status + ").");
+        }
+        if (!response.ok) {
+            const code = typeof data?.code === "string" && /^[A-Z0-9]{5,10}$/.test(data.code)
+                ? " — " + data.code : "";
+            throw new Error("Erreur serveur (HTTP " + response.status + code + ").");
+        }
+        return data;
+    } catch (error) {
+        if (controller.signal.aborted) {
+            throw new Error("Le serveur n’a pas répondu dans le délai prévu.");
+        }
+        if (error instanceof TypeError) {
+            throw new Error("Connexion au serveur interrompue.");
+        }
+        throw error;
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+function readQueueTicket() {
+    try {
+        return localStorage.getItem("oya_ticket");
+    } catch {
+        return null;
+    }
+}
+
+// Lors d'une réponse perdue, vérifie le dossier exact via la passerelle
+// existante. Ne considère jamais un dossier simplement créé comme transmis.
+async function verifyEventSubmission() {
+    if (session?.source !== "event" || !initialQueueTicket ||
+        readQueueTicket() !== initialQueueTicket ||
+        typeof OYA_URL !== "string" || typeof OYA_KEY !== "string") {
+        return false;
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+        const response = await fetch(OYA_URL.replace(/\/+$/, "") +
+            "/functions/v1/oya-documents-bridge", {
+            method: "POST",
+            headers: {"Content-Type": "application/json", "apikey": OYA_KEY},
+            body: JSON.stringify({ticket: initialQueueTicket}),
+            signal: controller.signal,
+            credentials: "omit",
+            cache: "no-store",
+            redirect: "error",
+            referrerPolicy: "no-referrer"
+        });
+        if (!response.ok) return false;
+        const data = await response.json();
+        return data.success === true &&
+            data.reference === session.reference &&
+            ["submitted", "reviewed", "approved", "refused", "completed", "archived"].includes(data.status);
+    } catch {
+        return false;
+    } finally {
+        clearTimeout(timeout);
+    }
 }
 
 function localDate() {
@@ -1474,25 +1571,35 @@ async function submitDossier() {
             parentHash = await sha256(parentPayload);
         }
 
-        const { data, error } = await db.rpc(
-            "oya_documents_submit",
-            {
-                p_token: token,
-                p_payload: payload,
-                p_signature: signature,
-                p_document_hash: documentHash,
-                p_key_id: KEY_ID,
-                p_parent_payload: parentPayload,
-                p_parent_signature: parentSignature,
-                p_parent_hash: parentHash
-            }
-        );
-
-        if (error || !data || data.status !== "submitted") {
-
-            throw new Error(
-                "La transmission n'a pas pu être confirmée. Demande à la tatoueuse de vérifier si le dossier a été reçu avant de recommencer."
+        let data;
+        let confirmedByBridge = false;
+        try {
+            data = await documentRpc(
+                "oya_documents_submit",
+                {
+                    p_token: token,
+                    p_payload: payload,
+                    p_signature: signature,
+                    p_document_hash: documentHash,
+                    p_key_id: KEY_ID,
+                    p_parent_payload: parentPayload,
+                    p_parent_signature: parentSignature,
+                    p_parent_hash: parentHash
+                }
             );
+
+            if (!data || data.status !== "submitted") {
+                throw new Error("Le serveur n’a pas confirmé la transmission.");
+            }
+        } catch (sendError) {
+            $("submitButton").textContent = "Vérification de la transmission...";
+            confirmedByBridge = await verifyEventSubmission();
+            if (!confirmedByBridge) {
+                throw new Error(
+                    sendError.message + " Ton formulaire reste rempli. " +
+                    "Réessaie ou retourne à la file d’attente pour vérifier ton dossier."
+                );
+            }
         }
 
         submitted = true;
@@ -1501,6 +1608,8 @@ async function submitDossier() {
             `Référence : ${session.reference}`;
 
         token = null;
+        // Le lien n'est supprimé qu'après confirmation de la réception.
+        try { history.replaceState(null, "", location.pathname); } catch {}
 
         document.querySelectorAll(
             "input, textarea, select"
@@ -1525,8 +1634,15 @@ async function submitDossier() {
         showStep(5);
         if (session.source === "event") {
             $("returnQueue").hidden = false;
-            const queueTicket = localStorage.getItem("oya_ticket");
-            if (queueTicket) sessionStorage.setItem("oya_document_done", queueTicket);
+            // Le marqueur d'interface doit correspondre au dossier réellement
+            // transmis, pas seulement au dernier ticket ouvert sur ce téléphone.
+            const verified = confirmedByBridge || await verifyEventSubmission();
+            if (verified && readQueueTicket() === initialQueueTicket) {
+                try { sessionStorage.setItem("oya_document_done", initialQueueTicket); } catch {}
+            }
+            // Même si la vérification secondaire est indisponible, la réception
+            // a été confirmée par le RPC de soumission.
+            setTimeout(() => location.replace("./"), 1800);
         }
 
     } catch (error) {
@@ -1561,7 +1677,6 @@ async function initialize() {
         if (
             !window.isSecureContext ||
             !window.crypto?.subtle ||
-            !window.supabase ||
             !window.OYA_DOCUMENTS_CONFIG
         ) {
             throw new Error(
@@ -1580,42 +1695,32 @@ async function initialize() {
             !/^[a-f0-9]{64}$/.test(token)
         ) {
             throw new Error(
-                "Lien de dossier manquant ou invalide. Demande un nouveau lien à la tatoueuse."
+                "Lien de dossier manquant ou invalide. Retourne à la file d’attente et appuie sur « Compléter / vérifier mon dossier »."
             );
         }
 
-        history.replaceState(
-            null,
-            "",
-            location.pathname
-        );
+        // Conserve le fragment privé pendant le remplissage et les tentatives.
+        // Il n'est jamais envoyé dans l'URL de la requête.
+        documentsConfig = window.OYA_DOCUMENTS_CONFIG;
+        if (typeof documentsConfig.SUPABASE_PUBLISHABLE_KEY !== "string" ||
+            typeof documentsConfig.SUPABASE_URL !== "string" ||
+            new URL(documentsConfig.SUPABASE_URL).protocol !== "https:") {
+            throw new Error("Configuration OYA indisponible.");
+        }
+        initialQueueTicket = readQueueTicket();
 
-        const config = window.OYA_DOCUMENTS_CONFIG;
-
-        db = window.supabase.createClient(
-            config.SUPABASE_URL,
-            config.SUPABASE_PUBLISHABLE_KEY,
-            {
-                auth: {
-                    persistSession: false,
-                    autoRefreshToken: false,
-                    detectSessionInUrl: false
-                }
-            }
-        );
-
-        const { data, error } = await db.rpc(
+        const data = await documentRpc(
             "oya_documents_open",
-            { p_token: token }
+            { p_token: token },
+            15000
         );
 
         if (
-            error ||
             !data?.reference ||
             !["event", "studio"].includes(data.source)
         ) {
             throw new Error(
-                "Ce dossier est expiré, invalide ou déjà transmis. Demande un nouveau lien à la tatoueuse."
+                "Ce dossier est expiré, invalide ou déjà transmis. Retourne à la file d’attente pour le vérifier."
             );
         }
 
@@ -1653,8 +1758,8 @@ async function initialize() {
         $("loading").hidden = true;
 
         showError(
-            error.message ||
-            "Impossible d'ouvrir le dossier."
+            (error.message || "Impossible d'ouvrir le dossier.") +
+            " Tu peux retourner à la file d’attente."
         );
     }
 }
@@ -1738,6 +1843,10 @@ window.addEventListener("pagehide", event => {
         $("contractText").textContent = "";
         $("summary").replaceChildren();
     }
+});
+
+window.addEventListener("pageshow", event => {
+    if (event.persisted) location.reload();
 });
 
 initialize();
