@@ -6,14 +6,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
 <meta name="robots" content="noindex,nofollow">
+<title>OYA — Dossier tatouage</title>
 
-<title>OYA — Espace tatoueuse</title>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./documents-config.js"></script>
 <script src="./config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/jspdf@3.0.3/dist/jspdf.umd.min.js"></script>
-<script src="./documents-pdf.js"></script>
 
 <style>
 :root {
@@ -25,9 +21,7 @@
     --muted: #bcbcbc;
 }
 
-* {
-    box-sizing: border-box;
-}
+* { box-sizing: border-box; }
 
 body {
     margin: 0;
@@ -37,7 +31,7 @@ body {
 }
 
 main {
-    max-width: 900px;
+    max-width: 700px;
     margin: auto;
     padding: 18px;
 }
@@ -51,22 +45,10 @@ main {
     margin: 10px auto 20px;
 }
 
-h1, h2, h3 {
-    color: var(--gold);
-}
-
-h1 {
-    text-align: center;
-    font-size: 24px;
-}
-
-h2 {
-    font-size: 21px;
-}
-
-h3 {
-    font-size: 17px;
-}
+h1, h2, h3 { color: var(--gold); }
+h1 { font-size: 24px; text-align: center; }
+h2 { font-size: 21px; }
+h3 { font-size: 17px; }
 
 .panel {
     background: var(--panel);
@@ -78,47 +60,40 @@ h3 {
 
 label {
     display: block;
-    margin: 14px 0 6px;
+    margin: 15px 0 6px;
 }
 
-input:not([type="checkbox"]),
-select,
-textarea {
+input:not([type="radio"]):not([type="checkbox"]),
+textarea, select {
     width: 100%;
     padding: 13px;
-    background: #101010;
-    color: white;
     border: 1px solid #555;
     border-radius: 8px;
+    background: #101010;
+    color: #fff;
     font: inherit;
     font-size: 16px;
 }
 
-button,
-.button {
-    display: inline-block;
+textarea {
+    min-height: 85px;
+    resize: vertical;
+}
+
+button {
     border: 1px solid var(--gold);
-    border-radius: 8px;
-    padding: 12px 16px;
+    border-radius: 9px;
     background: var(--gold);
-    color: #101010;
+    color: #111;
+    padding: 14px;
     font: inherit;
     font-weight: bold;
     cursor: pointer;
-    text-align: center;
-    text-decoration: none;
 }
 
-button.secondary,
-.button.secondary {
-    background: transparent;
+button.secondary {
     color: var(--gold);
-}
-
-button.danger {
     background: transparent;
-    color: #ff9a9a;
-    border-color: #a64b4b;
 }
 
 button:disabled {
@@ -126,21 +101,13 @@ button:disabled {
     cursor: not-allowed;
 }
 
-.full {
-    width: 100%;
-    margin-top: 15px;
-}
-
 .actions {
     display: flex;
-    flex-wrap: wrap;
     gap: 10px;
-    margin-top: 18px;
+    margin-top: 24px;
 }
 
-.actions > * {
-    flex: 1 1 140px;
-}
+.actions button { flex: 1; }
 
 .notice {
     font-size: 14px;
@@ -149,129 +116,40 @@ button:disabled {
 
 .warning {
     border-left: 3px solid var(--gold);
-    background: #282317;
-    padding: 12px;
-}
-
-.stats {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 10px;
-}
-
-.stat {
-    text-align: center;
-    background: #191919;
-    border: 1px solid var(--border);
-    border-radius: 10px;
-    padding: 12px 5px;
-}
-
-.stat strong {
-    display: block;
-    color: var(--gold);
-    font-size: 26px;
-}
-
-.stat span {
-    font-size: 12px;
-    color: var(--muted);
-}
-
-.dossier {
-    border-bottom: 1px solid var(--border);
-    padding: 15px 0;
-}
-
-.dossier:last-child {
-    border-bottom: none;
-}
-
-.dossier button {
-    margin-top: 10px;
-}
-.dossier strong.client-title {
-    display: block;
-    font-size: 19px;
-    color: var(--gold);
-    overflow-wrap: anywhere;
-}
-.dossier .notice { margin: 8px 0; }
-.dossier-group {
-    font-size: 15px;
-    color: var(--muted);
-    margin: 20px 0 0;
-}
-
-.status {
-    display: inline-block;
-    border: 1px solid #555;
-    border-radius: 20px;
-    padding: 3px 10px;
-    font-size: 12px;
-}
-
-.status.submitted {
-    color: var(--gold);
-    border-color: var(--gold);
-}
-
-.status.approved,
-.status.completed,
-.status.archived {
-    color: #9ed5aa;
-    border-color: #588b64;
-}
-
-.status.refused {
-    color: #ff9a9a;
+    padding: 10px 14px;
+    background: #222018;
 }
 
 .question {
-    padding: 12px 0;
+    padding: 15px 0;
     border-bottom: 1px solid var(--border);
 }
 
-.answer {
-    font-weight: bold;
-    color: #ddd;
-}
-
-.answer.attention {
-    color: #efc76a;
-}
-
-.preformatted {
-    white-space: pre-wrap;
-    overflow-wrap: anywhere;
-    font-size: 14px;
-}
-
-.signature-image {
-    display: block;
-    width: 100%;
-    max-width: 500px;
-    background: white;
-    border-radius: 8px;
-    margin: 12px 0;
-}
-
-canvas {
-    display: block;
-    width: 100%;
-    height: 180px;
-    background: white;
-    border: 2px solid var(--gold);
-    border-radius: 8px;
-    touch-action: none;
-}
-
-.check {
+.choices {
     display: flex;
-    gap: 10px;
-    align-items: flex-start;
+    gap: 12px;
+    margin-top: 10px;
 }
 
+.choice {
+    flex: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    padding: 12px;
+    margin: 0;
+    border: 1px solid #555;
+    border-radius: 8px;
+    cursor: pointer;
+}
+
+.choice:has(input:checked) {
+    border-color: var(--gold);
+    background: #302918;
+}
+
+input[type="radio"],
 input[type="checkbox"] {
     accent-color: var(--gold);
     width: 19px;
@@ -279,353 +157,360 @@ input[type="checkbox"] {
     flex-shrink: 0;
 }
 
+.check {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 18px 0;
+}
+
+.contract {
+    font-size: 14px;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+canvas {
+    display: block;
+    width: 100%;
+    height: 180px;
+    background: #fff;
+    border: 2px solid var(--gold);
+    border-radius: 8px;
+    touch-action: none;
+}
+
+.progress {
+    height: 5px;
+    background: #333;
+    border-radius: 5px;
+    overflow: hidden;
+}
+
+#progressBar {
+    height: 100%;
+    width: 20%;
+    background: var(--gold);
+    transition: width .2s;
+}
+
+#stepLabel {
+    text-align: center;
+    color: var(--muted);
+    font-size: 14px;
+}
+
 #error {
     color: #ff9a9a;
     white-space: pre-wrap;
 }
 
-#message {
-    color: var(--gold);
-}
-
 footer {
     color: var(--gold);
-    text-align: center;
     font-size: 13px;
+    text-align: center;
     padding: 25px 0;
 }
 
-[hidden] {
-    display: none !important;
-}
+[hidden] { display: none !important; }
 </style>
 </head>
 
 <body>
 <main>
 
-<img src="./logo-oya.png"
-     class="logo"
+<img class="logo"
+     src="./logo-oya.png"
      alt="OYA — Open your Art">
 
-<h1>Espace tatoueuse</h1>
+<h1>Dossier de tatouage</h1>
 
 <p class="warning">
-    Version de test — dossiers fictifs uniquement.
+    Version de test — utilise uniquement des informations fictives.
 </p>
 
+<p id="loading">Ouverture du dossier...</p>
 <p id="error" role="alert"></p>
-<p id="message" role="status"></p>
+<p><a href="./" style="color:var(--gold)">Retour à la file d’attente</a></p>
 
-<!-- CONNEXION -->
+<div id="application" hidden>
 
-<section class="panel" id="loginPanel">
+<div class="progress">
+    <div id="progressBar"></div>
+</div>
 
-<h2>Connexion</h2>
+<p id="stepLabel"></p>
 
-<form id="loginForm">
+<!-- ETAPE 1 : IDENTITE -->
 
-<label for="email">Adresse e-mail</label>
+<section class="panel step" id="step1">
 
-<input id="email"
-       type="email"
-       autocomplete="username"
+<h2>1. Tes informations</h2>
+
+<p id="eventInfo" class="notice"></p>
+
+<label for="lastName">Nom</label>
+<input id="lastName"
+       autocomplete="family-name"
+       maxlength="100" required>
+
+<label for="firstName">Prénom</label>
+<input id="firstName"
+       autocomplete="given-name"
+       maxlength="100" required>
+
+<label for="address">Adresse complète</label>
+<textarea id="address"
+          autocomplete="street-address"
+          maxlength="500" required></textarea>
+
+<label for="birthDate">Date de naissance</label>
+<input id="birthDate"
+       type="date" required>
+
+<label for="phone">Téléphone</label>
+<input id="phone"
+       type="tel"
+       autocomplete="tel"
+       maxlength="30" required>
+
+<label for="venue">Lieu de la prestation</label>
+<input id="venue"
+       maxlength="250" required>
+
+<label for="price" id="priceLabel">Prix convenu (€)</label>
+<input id="price"
+       type="number"
+       min="0"
+       max="100000"
+       step="0.01"
+       inputmode="decimal"
        required>
 
-<label for="password">Mot de passe</label>
-
-<input id="password"
-       type="password"
-       autocomplete="current-password"
-       required>
-
-<button id="loginButton"
-        type="submit"
-        class="full">
-    Se connecter
-</button>
-
-</form>
-
-</section>
-
-<!-- TABLEAU DE BORD -->
-
-<div id="dashboard" hidden>
-
 <div class="actions">
-
-<a href="./?admin=1"
-   class="button secondary">
-    Live Queue
-</a>
-
-<button id="logoutButton"
-        class="secondary">
-    Déconnexion
-</button>
-
-</div>
-
-<section class="panel">
-
-<h2>Nouveau dossier en salon</h2>
-
-<label for="source">Type de prestation</label>
-
-<select id="source">
-    <option value="studio">Salon</option>
-</select>
-
-<button id="createButton" class="full">
-    Créer un dossier client
-</button>
-
-<div id="sharePanel" hidden>
-
-<p>
-    Transmets ce lien au client pour qu'il
-    complète et signe son dossier.
-</p>
-
-<input id="clientLink"
-       type="text"
-       readonly
-       autocomplete="off">
-
-<div class="actions">
-
-<button id="copyButton">
-    Copier le lien
-</button>
-
-<button id="shareButton"
-        class="secondary">
-    Partager
-</button>
-
-</div>
-
-<button id="openClientButton"
-        class="secondary full">
-    Ouvrir le formulaire
-</button>
-
+    <button type="button" data-next="2">
+        Continuer
+    </button>
 </div>
 
 </section>
 
-<div class="stats">
+<!-- ETAPE 2 : CONTRAT -->
 
-<div class="stat">
-    <strong id="draftCount">0</strong>
-    <span>À compléter</span>
-</div>
+<section class="panel step" id="step2" hidden>
 
-<div class="stat">
-    <strong id="reviewCount">0</strong>
-    <span>À vérifier</span>
-</div>
+<h2>2. Contrat de prestation</h2>
 
-<div class="stat">
-    <strong id="approvedCount">0</strong>
-    <span>Validés</span>
-</div>
-
-</div>
-
-<section class="panel">
-
-<h2>Dossiers clients</h2>
-
-<label for="filter">Afficher</label>
-
-<select id="filter">
-    <option value="all">Tous les dossiers</option>
-    <option value="draft">À compléter</option>
-    <option value="review">À vérifier</option>
-    <option value="approved">Validés</option>
-    <option value="refused">Refusés</option>
-</select>
-
-<button id="refreshButton"
-        class="secondary full">
-    Actualiser
-</button>
-
-<p id="queueOrderNotice" class="notice" hidden></p>
-<div id="dossierList"></div>
-
-</section>
-
-</div>
-
-<!-- CONSULTATION DU DOSSIER -->
-
-<div id="detailPanel" hidden>
-
-<button id="backButton"
-        class="secondary">
-    Retour aux dossiers
-</button>
-
-<section class="panel">
-
-<h2>Dossier client</h2>
-
-<div id="detailMetadata"></div>
-
-</section>
-
-<section class="panel">
-
-<h2>Identité et prestation</h2>
-
-<div id="identityDetails"></div>
-
-</section>
-
-<section class="panel">
-
-<h2>Questionnaire de santé</h2>
-
-<div id="healthWarning"
-     class="warning"></div>
-
-<div id="healthDetails"></div>
-
-</section>
-
-<section class="panel">
-
-<h2>Contrat et consentement</h2>
-
-<details>
-
-<summary>Afficher le contrat signé</summary>
-
-<p id="contractDetails"
-   class="preformatted"></p>
-
-</details>
-
-<p id="consentDetails"
-   class="preformatted"></p>
-
-<p id="photoDetails"></p>
-
-<h3>Signature du client</h3>
-
-<img id="clientSignatureImage"
-     class="signature-image"
-     alt="Signature du client">
-
-</section>
-
-<!-- AUTORISATION PARENTALE -->
-
-<section id="parentPanel"
-         class="panel"
-         hidden>
-
-<h2>Autorisation parentale</h2>
-
-<div id="parentDetails"></div>
-
-<p id="parentConsentDetails"
-   class="preformatted"></p>
-
-<img id="parentSignatureImage"
-     class="signature-image"
-     alt="Signature du représentant légal">
-
-</section>
-
-<!-- DOSSIER DEJA SIGNE -->
-
-<section id="existingArtistPanel"
-         class="panel"
-         hidden>
-
-<h2>Signature de la tatoueuse</h2>
-
-<img id="artistSignatureImage"
-     class="signature-image"
-     alt="Signature de la tatoueuse">
-
-<p id="artistSignedAt"
-   class="notice"></p>
-
-<button id="downloadPdfButton"
-        class="full">
-    Télécharger le dossier PDF
-</button>
-
-<p class="notice">
-    Document confidentiel comprenant le contrat,
-    le questionnaire de santé et les signatures.
-</p>
-
-</section>
-
-<!-- VALIDATION -->
-
-<section id="approvalPanel"
-         class="panel"
-         hidden>
-
-<h2>Validation de la prestation</h2>
+<div id="contractText" class="contract"></div>
 
 <label class="check">
-
-<input id="reviewConfirmed"
-       type="checkbox">
-
-<span>
-    J'ai consulté le contrat et le questionnaire,
-    vérifié les informations nécessaires et
-    échangé avec le client avant la prestation.
-</span>
-
+    <input id="contractAccepted" type="checkbox">
+    <span>
+        J'ai pris connaissance du contrat et
+        j'en accepte les conditions.
+    </span>
 </label>
 
-<label id="parentCheckPanel"
-       class="check"
-       hidden>
-
-<input id="parentVerified"
-       type="checkbox">
-
-<span>
-    J'ai vérifié l'identité et la qualité du
-    représentant légal, son autorisation et
-    sa présence physique.
-</span>
-
+<label class="check">
+    <input id="designAccepted" type="checkbox">
+    <span>
+        J'ai approuvé le motif, son emplacement
+        et le prix avec la tatoueuse.
+    </span>
 </label>
 
-<h3>Signature de la tatoueuse</h3>
+<h3>Autorisation photographique</h3>
 
-<canvas id="artistSignature"
-        aria-label="Signature de la tatoueuse"></canvas>
+<p class="notice">
+    Cette autorisation est facultative.
+    Ton refus ne modifie pas la prestation.
+</p>
 
-<button id="clearSignatureButton"
-        class="secondary full">
+<label class="check">
+    <input id="photoAccepted" type="checkbox">
+    <span>
+        J'autorise la photographie de mon tatouage
+        et sa diffusion à des fins de communication
+        par OYA.
+    </span>
+</label>
+
+<div class="actions">
+    <button class="secondary" data-back="1">
+        Retour
+    </button>
+    <button data-next="3">Continuer</button>
+</div>
+
+</section>
+
+<!-- ETAPE 3 : QUESTIONNAIRE -->
+
+<section class="panel step" id="step3" hidden>
+
+<h2>3. Questionnaire de santé</h2>
+
+<p>
+    Ces informations permettent à la tatoueuse
+    d'apprécier les précautions nécessaires avant
+    la réalisation de ton tatouage.
+</p>
+
+<p class="notice">
+    Réponds à toutes les questions.
+    Aucune réponse ne vaut autorisation
+    médicale automatique.
+</p>
+
+<div id="questions"></div>
+
+<div class="actions">
+    <button class="secondary" data-back="2">
+        Retour
+    </button>
+    <button data-next="4">Continuer</button>
+</div>
+
+</section>
+
+<!-- ETAPE 4 : VALIDATION -->
+
+<section class="panel step" id="step4" hidden>
+
+<h2>4. Validation et signature</h2>
+
+<div id="summary"></div>
+
+<div id="parentSection" hidden>
+
+<h3>Autorisation du représentant légal</h3>
+
+<p class="warning">
+    Pour les clients de 16 et 17 ans,
+    la présence physique du représentant légal
+    est obligatoire.
+</p>
+
+<label for="parentLastName">Nom</label>
+<input id="parentLastName" maxlength="100">
+
+<label for="parentFirstName">Prénom</label>
+<input id="parentFirstName" maxlength="100">
+
+<label for="parentAddress">Adresse</label>
+<textarea id="parentAddress" maxlength="500"></textarea>
+
+<label for="parentPhone">Téléphone</label>
+<input id="parentPhone" type="tel" maxlength="30">
+
+<label for="parentRole">Qualité</label>
+<select id="parentRole">
+    <option value="">Sélectionner</option>
+    <option value="Père">Père</option>
+    <option value="Mère">Mère</option>
+    <option value="Tuteur légal">Tuteur légal</option>
+    <option value="Autre représentant légal">
+        Autre représentant légal
+    </option>
+</select>
+
+<label class="check">
+    <input id="parentConsent" type="checkbox">
+    <span>
+        Je déclare disposer de l'autorité nécessaire,
+        être présent lors de la prestation, avoir
+        reçu les informations relatives aux risques
+        et autoriser le tatouage convenu pour le
+        mineur identifié dans ce dossier.
+    </span>
+</label>
+
+<div id="parentPhotoSection" hidden>
+<label class="check">
+    <input id="parentPhotoConsent" type="checkbox">
+    <span>
+        J'autorise également la photographie
+        et la diffusion du tatouage du mineur
+        dans les conditions indiquées au contrat.
+    </span>
+</label>
+</div>
+
+<p>Signature du représentant légal</p>
+
+<canvas id="parentSignature"
+        aria-label="Signature du représentant légal"></canvas>
+
+<button class="secondary"
+        type="button"
+        data-clear="parentSignature">
     Effacer la signature
 </button>
 
-<div class="actions">
-
-<button id="refuseButton"
-        class="danger">
-    Refuser
-</button>
-
-<button id="approveButton">
-    Signer et valider
-</button>
-
 </div>
+
+<h3>Consentement du client</h3>
+
+<p id="consentText"></p>
+
+<label class="check">
+    <input id="finalConsent" type="checkbox">
+    <span>
+        Je confirme mon consentement et l'exactitude
+        des informations communiquées.
+    </span>
+</label>
+
+<p class="notice">
+    Version de test : aucune donnée personnelle
+    ou médicale réelle ne doit être saisie.
+    La notice définitive de protection des données
+    sera intégrée avant la mise en service.
+</p>
+
+<h3>Ta signature</h3>
+
+<canvas id="clientSignature"
+        aria-label="Signature du client"></canvas>
+
+<button class="secondary"
+        type="button"
+        data-clear="clientSignature">
+    Effacer ma signature
+</button>
+
+<div class="actions">
+    <button class="secondary" data-back="3">
+        Retour
+    </button>
+    <button id="submitButton">
+        Signer et transmettre
+    </button>
+</div>
+
+</section>
+
+<!-- ETAPE 5 : CONFIRMATION -->
+
+<section class="panel step" id="step5" hidden>
+
+<h2>Merci !</h2>
+
+<p>
+    Ton dossier a été transmis.
+</p>
+
+<p>
+    La tatoueuse va consulter les informations
+    et valider ton dossier avant la prestation.
+</p>
+
+<p id="finalReference" class="notice"></p>
+<button id="returnQueue" hidden type="button" onclick="location.replace('./')">Retour à la file d’attente</button>
+
+<p>
+    Tu peux maintenant retrouver ta position dans la file d’attente.
+</p>
 
 </section>
 
@@ -640,1327 +525,447 @@ footer {
 <script>
 "use strict";
 
-// ==========================================
-// CONFIGURATION
-// ==========================================
-
 const $ = id => document.getElementById(id);
+const value = id => $(id).value.trim();
+const checked = id => $(id).checked;
 
+const TEMPLATE_VERSION = "OYA-1.5";
 const KEY_ID = "oya-server-v1";
 
-const STATUS = {
-    draft: "À compléter",
-    submitted: "À vérifier",
-    reviewed: "En cours de vérification",
-    approved: "Validé",
-    refused: "Refusé",
-    cancelled: "Annulé",
-    completed: "Terminé",
-    archived: "Archivé"
-};
+const CONSENT = `Je certifie que les informations fournies sont exactes et complètes.
 
-let db = null;
-let authorized = false;
-let dossiers = [];
-let queueDb = null;
-let queueSnapshot = {available: false, byId: new Map()};
-let current = null;
-let busy = false;
-let artistPad = null;
+Je reconnais avoir été informé(e) des risques potentiels liés au tatouage, notamment les réactions allergiques, les infections et les difficultés de cicatrisation, ainsi que des précautions à prendre après sa réalisation.
 
-let sessionEpoch = 0;
-let readEpoch = 0;
-let refreshEpoch = 0;
+Par ma signature, je confirme avoir pris connaissance du présent contrat, en accepter les conditions et avoir reçu les informations nécessaires à mon consentement.`;
 
-// ==========================================
-// OUTILS
-// ==========================================
+const QUESTIONS = [
+
+    {
+        id: "q1",
+        label: "1. As-tu des allergies connues (médicaments, latex, désinfectants, pigments) ?",
+        details: true
+    },
+
+    {
+        id: "q2a",
+        label: "2. Présentes-tu une maladie de peau (eczéma, psoriasis, dermatite) ?"
+    },
+    {
+        id: "q2b",
+        label: "Présentes-tu un diabète ?"
+    },
+    {
+        id: "q2c",
+        label: "Présentes-tu une maladie cardiaque ?"
+    },
+    {
+        id: "q2d",
+        label: "Présentes-tu une épilepsie ?"
+    },
+    {
+        id: "q2e",
+        label: "Présentes-tu une hémophilie ou un trouble de la coagulation ?"
+    },
+    {
+        id: "q2f",
+        label: "Présentes-tu une maladie infectieuse (hépatite B ou C, VIH) ?"
+    },
+    {
+        id: "q2g",
+        label: "Présentes-tu une maladie auto-immune ?"
+    },
+    {
+        id: "q2h",
+        label: "Présentes-tu des troubles de cicatrisation (chéloïdes, cicatrices hypertrophiques) ?"
+    },
+    {
+        id: "q2i",
+        label: "Présentes-tu une autre affection médicale ?",
+        details: true
+    },
+
+    {
+        id: "q3",
+        label: "3. Prends-tu actuellement des médicaments ?",
+        details: true
+    },
+    {
+        id: "q4",
+        label: "4. As-tu récemment pris des anticoagulants, de l'aspirine ou des anti-inflammatoires ?"
+    },
+    {
+        id: "q5",
+        label: "5. Es-tu enceinte ou allaites-tu actuellement ?"
+    },
+    {
+        id: "q6",
+        label: "6. As-tu consommé de l'alcool, des drogues ou des médicaments affectant la vigilance dans les dernières 24 heures ?"
+    },
+    {
+        id: "q7",
+        label: "7. As-tu récemment reçu un vaccin ?",
+        details: true,
+        placeholder: "Précise la date."
+    },
+    {
+        id: "q8",
+        label: "8. As-tu récemment été exposé(e) à une maladie contagieuse (grippe, varicelle, COVID-19) ?"
+    },
+    {
+        id: "q9",
+        label: "9. Ta peau est-elle actuellement sensible ou irritée ?",
+        details: true
+    },
+    {
+        id: "q10",
+        label: "10. As-tu déjà été tatoué(e) ?"
+    },
+    {
+        id: "q10a",
+        label: "As-tu rencontré des problèmes (infection, allergie, cicatrisation difficile) ?",
+        parent: "q10",
+        details: true
+    },
+    {
+        id: "q11",
+        label: "11. As-tu déjà eu des piercings ou d'autres modifications corporelles ?"
+    },
+    {
+        id: "q11a",
+        label: "As-tu rencontré des problèmes ?",
+        parent: "q11"
+    },
+    {
+        id: "q12",
+        label: "12. Es-tu informé(e) des soins nécessaires après un tatouage ?"
+    },
+    {
+        id: "q13",
+        label: "13. As-tu des questions ou des préoccupations concernant le tatouage ?",
+        details: true
+    }
+];
+
+let documentsConfig = null;
+let initialQueueTicket = null;
+let session = null;
+let token = null;
+let currentStep = 1;
+let submitting = false;
+let submitted = false;
+
+const signaturePads = {};
 
 function showError(message) {
-
     $("error").textContent = message;
-    $("message").textContent = "";
-
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
+    $("error").scrollIntoView({
+        behavior: "smooth",
+        block: "center"
     });
 }
 
-function showMessage(message) {
-
-    $("message").textContent = message;
+function clearError() {
     $("error").textContent = "";
 }
 
-function clearMessages() {
-
-    $("error").textContent = "";
-    $("message").textContent = "";
-}
-
-function formatDate(value) {
-
-    if (!value) return "—";
-
-    const date = new Date(value);
-
-    if (Number.isNaN(date.getTime())) {
-        return "—";
-    }
-
-    return new Intl.DateTimeFormat("fr-FR", {
-        dateStyle: "short",
-        timeStyle: "short",
-        timeZone: "Europe/Paris"
-    }).format(date);
-}
-
-function formatPrice(value) {
-
-    const number = Number(value);
-
-    if (!Number.isFinite(number)) {
-        return "Prix invalide";
-    }
-
-    return new Intl.NumberFormat("fr-FR", {
-        style: "currency",
-        currency: "EUR"
-    }).format(number);
-}
-
-function addLine(container, label, value) {
-
-    const p = document.createElement("p");
-    const strong = document.createElement("strong");
-
-    strong.textContent = label + " : ";
-
-    p.append(
-        strong,
-        document.createTextNode(
-            String(value ?? "—")
-        )
-    );
-
-    container.appendChild(p);
-}
-
-async function sha256(text) {
-
-    const digest = await crypto.subtle.digest(
-        "SHA-256",
-        new TextEncoder().encode(text)
-    );
-
-    return Array.from(new Uint8Array(digest))
-        .map(byte =>
-            byte.toString(16).padStart(2, "0")
-        )
-        .join("");
-}
-
-function decodePayload(value) {
-
-    if (typeof value !== "string") {
-        throw new Error("Document illisible.");
-    }
-
-    try {
-
-        return JSON.parse(value);
-
-    } catch {
-
-        throw new Error(
-            "Le format du dossier est incompatible."
-        );
-    }
-}
-
-function validSignature(value) {
-
-    return typeof value === "string" &&
-        value.length <= 1000000 &&
-        /^data:image\/png;base64,[A-Za-z0-9+/]+={0,2}$/
-            .test(value);
-}
-
-function setSignatureImage(id, signature) {
-
-    if (!validSignature(signature)) {
-
-        throw new Error(
-            "Une signature du dossier est invalide."
-        );
-    }
-
-    $(id).src = signature;
-}
-
-function getDocumentPayload(document) {
-
-    return document.payload ??
-        document.encrypted_payload;
-}
-
-function getSignaturePayload(signature) {
-
-    return signature.signature ??
-        signature.encrypted_signature;
-}
-
-function getSigner(document, role) {
-
-    return (document.signatures || [])
-        .find(signature =>
-            signature.signer_role === role ||
-            signature.role === role
-        );
-}
-
-async function verifyDocument(document, role) {
-
-    if (
-        !document ||
-        document.encryption_version !==
-            "SERVER-PGP-AES256-1"
-    ) {
-
-        throw new Error(
-            "Version de document incompatible."
-        );
-    }
-
-    const raw = getDocumentPayload(document);
-
-    const signature = getSigner(
-        document,
-        role
-    );
-
-    if (!signature) {
-
-        throw new Error(
-            "Signature manquante."
-        );
-    }
-    if (signature.encryption_version !== "SERVER-PGP-AES256-1") {
-        throw new Error("Version de signature incompatible.");
-    }
-
-    if (
-        typeof raw !== "string" ||
-        await sha256(raw) !==
-            signature.document_hash
-    ) {
-
-        throw new Error(
-            "L'empreinte du document est incorrecte."
-        );
-    }
-
-    const image =
-        getSignaturePayload(signature);
-
-    if (!validSignature(image)) {
-
-        throw new Error(
-            "Image de signature incompatible."
-        );
-    }
-
-    return {
-        data: decodePayload(raw),
-        hash: signature.document_hash,
-        signature: image,
-        signedAt: signature.signed_at
-    };
-}
-
-// ==========================================
-// PROTECTION DE L'INTERFACE
-// ==========================================
-
-function clearSensitiveData() {
-
-    current = null;
-
-    for (const id of [
-        "detailMetadata",
-        "identityDetails",
-        "healthDetails",
-        "parentDetails"
-    ]) {
-
-        $(id).replaceChildren();
-    }
-
-    for (const id of [
-        "contractDetails",
-        "consentDetails",
-        "photoDetails",
-        "parentConsentDetails",
-        "healthWarning",
-        "artistSignedAt"
-    ]) {
-
-        $(id).textContent = "";
-    }
-
-    for (const id of [
-        "clientSignatureImage",
-        "parentSignatureImage",
-        "artistSignatureImage"
-    ]) {
-
-        $(id).removeAttribute("src");
-    }
-
-    $("reviewConfirmed").checked = false;
-    $("parentVerified").checked = false;
-
-    $("approvalPanel").hidden = true;
-    $("parentPanel").hidden = true;
-    $("existingArtistPanel").hidden = true;
-
-    artistPad?.clear();
-}
-
-function showDashboard() {
-
-    readEpoch++;
-
-    clearSensitiveData();
-
-    $("loginPanel").hidden = true;
-    $("detailPanel").hidden = true;
-    $("dashboard").hidden = false;
-}
-
-function resetApplication() {
-
-    sessionEpoch++;
-    readEpoch++;
-    refreshEpoch++;
-
-    authorized = false;
-    dossiers = [];
-    queueSnapshot = {available: false, byId: new Map()};
-    $("queueOrderNotice").textContent = "";
-    $("queueOrderNotice").hidden = true;
-
-    clearSensitiveData();
-
-    $("clientLink").value = "";
-    $("sharePanel").hidden = true;
-
-    $("dossierList").replaceChildren();
-
-    $("draftCount").textContent = "0";
-    $("reviewCount").textContent = "0";
-    $("approvedCount").textContent = "0";
-
-    $("dashboard").hidden = true;
-    $("detailPanel").hidden = true;
-    $("loginPanel").hidden = false;
-
-    $("password").value = "";
-}
-
-// ==========================================
-// AUTHENTIFICATION
-// ==========================================
-
-async function login(event) {
-
-    event.preventDefault();
-
-    if (busy) return;
-
-    clearMessages();
-
-    busy = true;
-
-    $("loginButton").disabled = true;
-
-    try {
-
-        const { error } =
-            await db.auth.signInWithPassword({
-
-                email: $("email").value.trim(),
-                password: $("password").value
-            });
-
-        $("password").value = "";
-
-        if (error) {
-
-            throw new Error(
-                "Identifiants incorrects ou connexion indisponible."
-            );
-        }
-
-        const { data, error: roleError } =
-            await db.rpc("oya_documents_session");
-
-        if (
-            roleError ||
-            data?.authorized !== true ||
-            data.role !== "artist"
-        ) {
-
-            await db.auth.signOut();
-
-            throw new Error(
-                "Accès non autorisé."
-            );
-        }
-
-        authorized = true;
-
-        sessionEpoch++;
-
-        showDashboard();
-
-        await refreshDossiers();
-        busy = false;
-        await openRequestedDossier();
-
-    } catch (error) {
-
-        resetApplication();
-
-        showError(error.message);
-
-    } finally {
-
-        busy = false;
-
-        $("loginButton").disabled = false;
-    }
-}
-
-async function logout() {
-
-    resetApplication();
-
-    clearMessages();
-
-    try {
-
-        await db.auth.signOut();
-
-    } catch {
-
-        // Les données affichées sont déjà effacées.
-    }
-}
-
-// ==========================================
-// CREATION D'UN DOSSIER
-// ==========================================
-
-async function createDossier() {
-
-    if (!authorized || busy) return;
-
-    clearMessages();
-
-    busy = true;
-
-    $("createButton").disabled = true;
-
-    const epoch = sessionEpoch;
-
-    try {
-
-        const { data, error } = await db.rpc(
-            "oya_documents_create",
-            {
-                p_source: $("source").value
-            }
-        );
-
-        if (
-            !authorized ||
-            epoch !== sessionEpoch
-        ) {
-            return;
-        }
-
-        if (
-            error ||
-            !data?.reference ||
-            !/^[a-f0-9]{64}$/.test(
-                data.token || ""
-            )
-        ) {
-
-            throw new Error(
-                "Impossible de créer le dossier."
-            );
-        }
-
-        const url = new URL(
-            "./documents.html",
-            location.href
-        );
-
-        url.hash = new URLSearchParams({
-            token: data.token
-        }).toString();
-
-        $("clientLink").value = url.href;
-
-        $("sharePanel").hidden = false;
-
-        showMessage("Dossier créé.");
-
-        await refreshDossiers();
-
-    } catch (error) {
-
-        showError(error.message);
-
-    } finally {
-
-        busy = false;
-
-        $("createButton").disabled = false;
-    }
-}
-
-// ==========================================
-// PARTAGE DU FORMULAIRE
-// ==========================================
-
-async function copyLink() {
-
-    if (
-        !authorized ||
-        !$("clientLink").value
-    ) {
-        return;
-    }
-
-    try {
-
-        await navigator.clipboard.writeText(
-            $("clientLink").value
-        );
-
-        showMessage("Lien copié.");
-
-    } catch {
-
-        $("clientLink").focus();
-        $("clientLink").select();
-
-        showMessage(
-            "Copie manuellement le lien sélectionné."
-        );
-    }
-}
-
-async function shareLink() {
-
-    if (
-        !authorized ||
-        !$("clientLink").value
-    ) {
-        return;
-    }
-
-    if (!navigator.share) {
-
-        await copyLink();
-
-        return;
-    }
-
-    try {
-
-        await navigator.share({
-            title: "OYA — Dossier tatouage",
-            text: "Complète ton dossier avant la prestation.",
-            url: $("clientLink").value
-        });
-
-    } catch (error) {
-
-        if (error.name !== "AbortError") {
-
-            showError(
-                "Partage indisponible. Utilise Copier le lien."
-            );
-        }
-    }
-}
-
-// ==========================================
-// LISTE DES DOSSIERS
-// ==========================================
-
-// Lit la file uniquement avec la session de la Live Queue existante.
-// Le compte du projet Documents n'est jamais utilisé sur l'autre projet.
-async function loadQueueSnapshot() {
-    const unavailable = {available: false, byId: new Map()};
-    if (typeof OYA_URL !== "string" || typeof OYA_KEY !== "string") {
-        return unavailable;
-    }
+// Appels publics limités aux deux fonctions de ce formulaire.
+// Le jeton du dossier et son contenu restent dans le corps HTTPS.
+async function documentRpc(name, args, timeoutMs = 25000) {
     const controller = new AbortController();
-    let timeout;
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
     try {
-        if (!queueDb) {
-            queueDb = window.supabase.createClient(OYA_URL, OYA_KEY, {
-                auth: {
-                    persistSession: true,
-                    autoRefreshToken: false,
-                    detectSessionInUrl: false
-                }
-            });
-        }
-        const read = async () => {
-            const result = await queueDb.auth.getSession();
-            if (result.error || !result.data?.session) return unavailable;
-            const rpc = queueDb.rpc("oya_state", {ticket: null});
-            const {data, error} = await rpc.abortSignal(controller.signal);
-            if (error || !Array.isArray(data?.admin)) return unavailable;
-
-            const byId = new Map();
-            for (const q of data.admin) {
-                if (typeof q.id !== "string" ||
-                    !Number.isSafeInteger(q.number) || q.number < 1 ||
-                    !["active", "waiting"].includes(q.status)) continue;
-                byId.set(q.id, {
-                    number: q.number,
-                    status: q.status,
-                    nickname: typeof q.nickname === "string" ? q.nickname : ""
-                });
-            }
-            return {available: true, byId};
+        const headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "apikey": documentsConfig.SUPABASE_PUBLISHABLE_KEY
         };
-        return await Promise.race([
-            read(),
-            new Promise(resolve => {
-                timeout = setTimeout(() => {
-                    controller.abort();
-                    resolve(unavailable);
-                }, 8000);
-            })
-        ]);
-    } catch {
-        return unavailable;
+        // Compatibilité avec une ancienne clé anon JWT, si utilisée.
+        if (documentsConfig.SUPABASE_PUBLISHABLE_KEY.split(".").length === 3) {
+            headers.Authorization = "Bearer " + documentsConfig.SUPABASE_PUBLISHABLE_KEY;
+        }
+        const response = await fetch(
+            documentsConfig.SUPABASE_URL.replace(/\/+$/, "") + "/rest/v1/rpc/" + name,
+            {
+                method: "POST",
+                headers,
+                body: JSON.stringify(args),
+                signal: controller.signal,
+                credentials: "omit",
+                cache: "no-store",
+                redirect: "error",
+                referrerPolicy: "no-referrer"
+            }
+        );
+        let data;
+        try {
+            data = await response.json();
+        } catch (error) {
+            if (controller.signal.aborted) throw error;
+            throw new Error("Réponse du serveur illisible (HTTP " + response.status + ").");
+        }
+        if (!response.ok) {
+            const code = typeof data?.code === "string" && /^[A-Z0-9]{5,10}$/.test(data.code)
+                ? " — " + data.code : "";
+            throw new Error("Erreur serveur (HTTP " + response.status + code + ").");
+        }
+        return data;
+    } catch (error) {
+        if (controller.signal.aborted) {
+            throw new Error("Le serveur n’a pas répondu dans le délai prévu.");
+        }
+        if (error instanceof TypeError) {
+            throw new Error("Connexion au serveur interrompue.");
+        }
+        throw error;
     } finally {
         clearTimeout(timeout);
     }
 }
 
-function queueEntry(dossier) {
-    return dossier.source === "event" && queueSnapshot.available
-        ? queueSnapshot.byId.get(dossier.queue_id) || null
-        : null;
-}
-
-function orderDossiers(a, b) {
-    const qa = queueEntry(a);
-    const qb = queueEntry(b);
-    if (qa && qb) {
-        return (qa.status === "active" ? 0 : 1) -
-               (qb.status === "active" ? 0 : 1) ||
-               qa.number - qb.number;
-    }
-    if (qa || qb) return qa ? -1 : 1;
-    const review = d => ["submitted", "reviewed"].includes(d.status) ? 0 : 1;
-    return review(a) - review(b) ||
-        (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0) ||
-        String(a.id).localeCompare(String(b.id));
-}
-
-async function refreshDossiers() {
-
-    if (!authorized) return;
-
-    const epoch = sessionEpoch;
-
-    const request = ++refreshEpoch;
-
-    $("refreshButton").disabled = true;
-
+function readQueueTicket() {
     try {
+        return localStorage.getItem("oya_ticket");
+    } catch {
+        return null;
+    }
+}
 
-        const [{data, error}, snapshot] = await Promise.all([
-            db.rpc("oya_documents_list"),
-            loadQueueSnapshot()
-        ]);
-
-        if (
-            !authorized ||
-            epoch !== sessionEpoch ||
-            request !== refreshEpoch
-        ) {
-            return;
-        }
-
-        if (
-            error ||
-            !Array.isArray(data)
-        ) {
-
-            throw new Error(
-                "Impossible de charger les dossiers."
-            );
-        }
-
-        dossiers = data;
-        queueSnapshot = snapshot;
-
-        renderDossiers();
-
-    } catch (error) {
-
-        if (
-            authorized &&
-            epoch === sessionEpoch &&
-            request === refreshEpoch
-        ) {
-
-            showError(error.message);
-        }
-
+// Lors d'une réponse perdue, vérifie le dossier exact via la passerelle
+// existante. Ne considère jamais un dossier simplement créé comme transmis.
+async function verifyEventSubmission() {
+    if (session?.source !== "event" || !initialQueueTicket ||
+        readQueueTicket() !== initialQueueTicket ||
+        typeof OYA_URL !== "string" || typeof OYA_KEY !== "string") {
+        return false;
+    }
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 8000);
+    try {
+        const response = await fetch(OYA_URL.replace(/\/+$/, "") +
+            "/functions/v1/oya-documents-bridge", {
+            method: "POST",
+            headers: {"Content-Type": "application/json", "apikey": OYA_KEY},
+            body: JSON.stringify({ticket: initialQueueTicket}),
+            signal: controller.signal,
+            credentials: "omit",
+            cache: "no-store",
+            redirect: "error",
+            referrerPolicy: "no-referrer"
+        });
+        if (!response.ok) return false;
+        const data = await response.json();
+        return data.success === true &&
+            data.reference === session.reference &&
+            ["submitted", "reviewed", "approved", "refused", "completed", "archived"].includes(data.status);
+    } catch {
+        return false;
     } finally {
-
-        $("refreshButton").disabled = false;
+        clearTimeout(timeout);
     }
 }
 
-function renderDossiers() {
-
-    const container = $("dossierList");
-
-    const filter = $("filter").value;
-
-    container.replaceChildren();
-
-    $("draftCount").textContent =
-        dossiers.filter(
-            d => d.status === "draft"
-        ).length;
-
-    $("reviewCount").textContent =
-        dossiers.filter(d =>
-            ["submitted", "reviewed"]
-                .includes(d.status)
-        ).length;
-
-    $("approvedCount").textContent =
-        dossiers.filter(d =>
-            ["approved", "completed", "archived"]
-                .includes(d.status)
-        ).length;
-
-    const filtered = dossiers.filter(d => {
-
-        if (filter === "all") {
-            return true;
-        }
-
-        if (filter === "review") {
-
-            return ["submitted", "reviewed"]
-                .includes(d.status);
-        }
-
-        if (filter === "approved") {
-
-            return [
-                "approved",
-                "completed",
-                "archived"
-            ].includes(d.status);
-        }
-
-        return d.status === filter;
-    }).sort(orderDossiers);
-
-    const queueNotice = $("queueOrderNotice");
-    const hasEvent = filtered.some(d => d.source === "event");
-    queueNotice.hidden = !hasEvent;
-    if (hasEvent) {
-        queueNotice.textContent = !queueSnapshot.available
-            ? "Ordre de passage indisponible : connecte-toi à Live Queue, puis actualise. Les dossiers sont classés par statut et date."
-            : filtered.some(d => queueEntry(d))
-                ? "File actuelle : dossiers dans l’ordre réel de passage."
-                : "Aucun de ces dossiers ne figure dans la file actuelle. Classement par statut et date.";
-    }
-
-    if (!filtered.length) {
-
-        const p = document.createElement("p");
-
-        p.className = "notice";
-
-        p.textContent = "Aucun dossier.";
-
-        container.appendChild(p);
-
-        return;
-    }
-
-    let lastGroup = null;
-    const hasCurrent = filtered.some(d => queueEntry(d));
-
-    for (const dossier of filtered) {
-        const queue = queueEntry(dossier);
-        if (hasCurrent) {
-            const group = queue ? "File actuelle" : "Autres dossiers";
-            if (group !== lastGroup) {
-                const heading = document.createElement("h3");
-                heading.className = "dossier-group";
-                heading.textContent = group;
-                container.appendChild(heading);
-                lastGroup = group;
-            }
-        }
-
-        const block =
-            document.createElement("div");
-
-        block.className = "dossier";
-
-        const title =
-            document.createElement("strong");
-
-        title.className = "client-title";
-        const name = typeof dossier.first_name === "string" && dossier.first_name.trim()
-            ? dossier.first_name.trim()
-            : queue?.nickname?.trim() || "Prénom non renseigné";
-        title.textContent = queue ? `N° ${queue.number} · ${name}` : name;
-
-        const date =
-            document.createElement("p");
-
-        date.className = "notice";
-
-        date.textContent =
-            (dossier.source === "event" ? "Soirée" : "Salon") +
-            " · " + formatDate(dossier.created_at) +
-            (queue?.status === "active" ? " · En cours de tatouage" : "");
-
-        const status =
-            document.createElement("span");
-
-        status.className =
-            "status " + (
-                Object.hasOwn(
-                    STATUS,
-                    dossier.status
-                )
-                    ? dossier.status
-                    : ""
-            );
-
-        status.textContent =
-            STATUS[dossier.status] ||
-            "Statut inconnu";
-
-        block.append(title, date, status);
-
-        if (dossier.status !== "draft") {
-
-            const button =
-                document.createElement("button");
-
-            button.className = "secondary";
-
-            button.textContent =
-                "Consulter le dossier";
-
-            button.addEventListener(
-                "click",
-                () => readDossier(dossier.id)
-            );
-
-            block.appendChild(button);
-        }
-
-        container.appendChild(block);
-    }
+function localDate() {
+    const now = new Date();
+    const year = now.getFullYear();
+    const month = String(now.getMonth() + 1).padStart(2, "0");
+    const day = String(now.getDate()).padStart(2, "0");
+    return `${year}-${month}-${day}`;
 }
 
-// ==========================================
-// CONSULTATION D'UN DOSSIER
-// ==========================================
-
-async function readDossier(id) {
-
-    if (!authorized || busy) return;
-
-    clearMessages();
-
-    const epoch = sessionEpoch;
-
-    const request = ++readEpoch;
-
-    clearSensitiveData();
-
-    try {
-
-        const { data, error } = await db.rpc(
-            "oya_documents_read",
-            {
-                p_dossier_id: id
-            }
-        );
-
-        if (
-            !authorized ||
-            epoch !== sessionEpoch ||
-            request !== readEpoch
-        ) {
-            return;
-        }
-
-        if (error || !data) {
-
-            throw new Error(
-                "Impossible de consulter ce dossier."
-            );
-        }
-
-        const metadata =
-            data.dossier || data;
-
-        const documents =
-            data.documents || [];
-
-        if (
-            metadata.id !== id ||
-            !Array.isArray(documents)
-        ) {
-
-            throw new Error(
-                "Structure du dossier incompatible."
-            );
-        }
-
-        if (metadata.status === "draft") {
-            showDashboard();
-            showMessage("Le client n’a pas encore transmis son dossier. Actualise lorsqu’il a terminé.");
-            return;
-        }
-        const mainDocument = documents.find(d =>
-            (d.type ?? d.document_type) === "tattoo_dossier" &&
-            Number(d.version ?? d.document_version) === 1
-        );
-
-        if (!mainDocument) {
-            throw new Error("Contrat et questionnaire signés introuvables dans ce dossier.");
-        }
-        const verified = await verifyDocument(
-            mainDocument,
-            "client"
-        );
-
-        const content = verified.data;
-
-        if (
-            content.reference !== metadata.reference ||
-            content.source !== metadata.source ||
-            !content.identity ||
-            !content.prestation ||
-            !content.contract ||
-            !Array.isArray(content.health) ||
-            content.test_mode !== true
-        ) {
-
-            throw new Error(
-                "Contenu du dossier incohérent."
-            );
-        }
-
-        let parent = null;
-
-        if (content.minor === true) {
-
-            const parentDocument =
-                documents.find(d =>
-                    (d.type ?? d.document_type) ===
-                    "parental_authorization" &&
-                    Number(d.version ?? d.document_version) === 1
-                );
-
-            parent = await verifyDocument(
-                parentDocument,
-                "legal_representative"
-            );
-
-            if (
-                parent.data.reference !==
-                    metadata.reference ||
-
-                parent.data.consent_accepted !== true ||
-
-                !parent.data.representative ||
-
-                parent.data.minor?.birth_date !==
-                    content.identity.birth_date ||
-
-                parent.data.minor?.last_name !==
-                    content.identity.last_name ||
-
-                parent.data.minor?.first_name !==
-                    content.identity.first_name
-            ) {
-
-                throw new Error(
-                    "Autorisation parentale incohérente."
-                );
-            }
-        }
-
-        const artist = getSigner(
-            mainDocument,
-            "artist"
-        );
-
-        if (artist) {
-
-            if (
-                artist.document_hash !== verified.hash ||
-
-                !validSignature(
-                    getSignaturePayload(artist)
-                )
-            ) {
-
-                throw new Error(
-                    "Signature tatoueuse incohérente."
-                );
-            }
-        }
-
-        if (
-            !authorized ||
-            epoch !== sessionEpoch ||
-            request !== readEpoch
-        ) {
-            return;
-        }
-
-        current = {
-            metadata,
-            content,
-            verified,
-            parent,
-            artist
-        };
-
-        renderDetail();
-
-    } catch (error) {
-
-        if (
-            epoch !== sessionEpoch ||
-            request !== readEpoch
-        ) {
-            return;
-        }
-
-        clearSensitiveData();
-
-        $("detailPanel").hidden = true;
-        $("dashboard").hidden = false;
-
-        showError(error.message);
+function calculateAge(dateString) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(dateString)) {
+        return NaN;
     }
-}
 
-// ==========================================
-// AFFICHAGE DU DOSSIER
-// ==========================================
+    const [year, month, day] =
+        dateString.split("-").map(Number);
 
-function renderDetail() {
+    const birth = new Date(year, month - 1, day);
+    const now = new Date();
 
-    const {
-        metadata,
-        content,
-        verified,
-        parent,
-        artist
-    } = current;
+    if (
+        birth.getFullYear() !== year ||
+        birth.getMonth() !== month - 1 ||
+        birth.getDate() !== day ||
+        birth > now
+    ) {
+        return NaN;
+    }
 
-    $("dashboard").hidden = true;
+    let age = now.getFullYear() - year;
 
-    $("detailPanel").hidden = false;
-
-    addLine(
-        $("detailMetadata"),
-        "Référence",
-        metadata.reference
-    );
-
-    addLine(
-        $("detailMetadata"),
-        "Statut",
-        STATUS[metadata.status] ||
-        metadata.status
-    );
-
-    addLine(
-        $("detailMetadata"),
-        "Signature reçue le",
-        formatDate(verified.signedAt)
-    );
-
-    const identity = content.identity;
-
-    const prestation = content.prestation;
-
-    const identityContainer =
-        $("identityDetails");
-
-    addLine(
-        identityContainer,
-        "Nom",
-        identity.last_name
-    );
-
-    addLine(
-        identityContainer,
-        "Prénom",
-        identity.first_name
-    );
-
-    addLine(
-        identityContainer,
-        "Adresse",
-        identity.address
-    );
-
-    addLine(
-        identityContainer,
-        "Date de naissance",
-        identity.birth_date
-    );
-
-    addLine(
-        identityContainer,
-        "Âge déclaré",
-        identity.age
-    );
-
-    addLine(
-        identityContainer,
-        "Téléphone",
-        identity.phone
-    );
-
-    addLine(
-        identityContainer,
-        "Lieu",
-        prestation.venue
-    );
-
-    addLine(
-        identityContainer,
-        "Date",
-        content.date
-    );
-
-    addLine(
-        identityContainer,
-        "Prix",
-        formatPrice(prestation.price)
-    );
-
-    renderHealth(content.health);
-
-    $("contractDetails").textContent =
-        String(content.contract.text || "");
-
-    $("consentDetails").textContent =
-        String(content.consent || "");
-
-    $("photoDetails").textContent =
-        "Autorisation photographique : " +
+    if (
+        now.getMonth() < month - 1 ||
         (
-            content.contract.photo_authorized === true
-                ? "Oui"
-                : "Non"
-        );
-
-    setSignatureImage(
-        "clientSignatureImage",
-        verified.signature
-    );
-
-    $("parentPanel").hidden = !parent;
-
-    if (parent) {
-
-        const representative =
-            parent.data.representative;
-
-        const container =
-            $("parentDetails");
-
-        addLine(
-            container,
-            "Nom",
-            representative.last_name
-        );
-
-        addLine(
-            container,
-            "Prénom",
-            representative.first_name
-        );
-
-        addLine(
-            container,
-            "Adresse",
-            representative.address
-        );
-
-        addLine(
-            container,
-            "Téléphone",
-            representative.phone
-        );
-
-        addLine(
-            container,
-            "Qualité",
-            representative.role
-        );
-
-        $("parentConsentDetails").textContent =
-            parent.data.consent || "";
-
-        setSignatureImage(
-            "parentSignatureImage",
-            parent.signature
-        );
+            now.getMonth() === month - 1 &&
+            now.getDate() < day
+        )
+    ) {
+        age--;
     }
 
-    $("existingArtistPanel").hidden = !artist;
-
-    $("downloadPdfButton").hidden =
-        !artist ||
-        !["approved", "completed", "archived"]
-            .includes(metadata.status);
-
-    if (artist) {
-
-        setSignatureImage(
-            "artistSignatureImage",
-            getSignaturePayload(artist)
-        );
-
-        $("artistSignedAt").textContent =
-            "Signature enregistrée le " +
-            formatDate(artist.signed_at);
-    }
-
-    $("approvalPanel").hidden =
-        !["submitted", "reviewed"]
-            .includes(metadata.status) ||
-        Boolean(artist);
-
-    $("parentCheckPanel").hidden =
-        content.minor !== true;
-
-    requestAnimationFrame(() => {
-
-        artistPad.redraw();
-    });
-
-    window.scrollTo({
-        top: 0,
-        behavior: "auto"
-    });
+    return age;
 }
 
-// ==========================================
-// QUESTIONNAIRE DE SANTE
-// ==========================================
+function isMinor() {
+    return calculateAge(value("birthDate")) < 18;
+}
 
-function renderHealth(answers) {
+function formattedPrice() {
+    return new Intl.NumberFormat("fr-FR", {
+        style: "currency",
+        currency: "EUR"
+    }).format(Number(value("price")));
+}
 
-    const container =
-        $("healthDetails");
+function contractContent() {
 
+    const payment = session.source === "event"
+        ? "Le prix correspond au tarif affiché dans le cahier de flashs et accepté par le client. La prestation flash est réglée avant la séance."
+        : "Le prix correspond au montant convenu avec la tatoueuse. Un acompte de 30 % est demandé pour confirmer la réservation. Le solde est réglé à la fin de la séance.";
+
+    return `CONTRAT DE PRESTATION DE TATOUAGE
+
+OPENYOURART
+SIRET : 878 634 971 00039
+Téléphone : 06 48 59 54 98
+E-mail : openyourart@proton.me
+
+Client : ${value("firstName")} ${value("lastName")}
+Adresse : ${value("address")}
+Date de naissance : ${value("birthDate")}
+Téléphone : ${value("phone")}
+Date : ${localDate()}
+Lieu : ${value("venue")}
+Prix : ${formattedPrice()}
+
+1. OBJET DU CONTRAT
+
+Le présent contrat définit les conditions de réalisation d'une prestation de tatouage. Le tatouage consiste à introduire des pigments sous la peau à l'aide d'aiguilles, selon le motif et l'emplacement convenus entre les parties.
+
+2. CONSENTEMENT ECLAIRE
+
+Le client reconnaît le caractère permanent du tatouage et approuve le motif définitif, son emplacement et le prix avant la prestation.
+
+Il s'engage à compléter honnêtement le questionnaire de santé et à signaler toute information pertinente à la tatoueuse.
+
+Il reconnaît avoir été informé des risques potentiels, notamment les réactions allergiques, les infections, les difficultés de cicatrisation et l'évolution du tatouage avec le vieillissement de la peau.
+
+OYA accepte les clients âgés de 16 ans minimum. Pour les clients mineurs, l'autorisation écrite et la présence du représentant légal sont obligatoires. La tatoueuse vérifie son identité et sa qualité avant la prestation.
+
+3. SANTE ET HYGIENE
+
+La tatoueuse s'engage à respecter les règles d'hygiène et de sécurité applicables, notamment l'utilisation d'aiguilles stériles à usage unique, la désinfection des équipements et l'élimination réglementaire des déchets.
+
+Le client communique les informations nécessaires à l'appréciation des précautions à prendre. La tatoueuse peut reporter ou refuser la prestation lorsqu'une situation nécessite des précautions supplémentaires ou un avis médical.
+
+4. MODALITES DE PAIEMENT
+
+${payment}
+
+Pour les prestations en salon, trois propositions supplémentaires de dessin peuvent être réalisées sans majoration du prix. Les modifications supplémentaires peuvent être facturées après accord du client.
+
+5. RETOUCHES
+
+Une séance de retouches est proposée gratuitement si nécessaire dans les huit semaines suivant la réalisation du tatouage.
+
+Les retouches demandées après ce délai ou rendues nécessaires par un défaut d'entretien peuvent être facturées, sous réserve des droits légaux du client.
+
+Le client s'engage à respecter les consignes d'entretien communiquées par la tatoueuse.
+
+Les retouches de tatouages réalisés par d'autres artistes font l'objet d'un devis préalable.
+
+6. ANNULATION, INTERRUPTION ET REMBOURSEMENT
+
+Les conséquences financières d'une annulation ou d'une interruption sont appréciées selon les circonstances, les engagements pris et les dispositions légales applicables.
+
+La réalisation du tatouage ne prive pas le client de ses droits légaux.
+
+7. PROPRIETE INTELLECTUELLE ET PHOTOGRAPHIES
+
+La tatoueuse conserve les droits d'auteur dont elle est titulaire sur ses créations, sauf accord écrit contraire.
+
+La photographie et la diffusion promotionnelle du tatouage nécessitent une autorisation distincte et facultative.
+
+8. RESPONSABILITES
+
+Chaque partie demeure responsable de ses obligations.
+
+Le client s'engage à respecter les recommandations d'entretien et à signaler toute difficulté pertinente.
+
+En cas de complication ou de réaction inhabituelle, il est invité à consulter un professionnel de santé.
+
+Aucune disposition du contrat ne limite les droits légaux du client ni les responsabilités imposées par la loi.
+
+9. LOI APPLICABLE
+
+Le contrat est soumis au droit français.
+
+En cas de différend, les parties peuvent rechercher une solution amiable, sans préjudice des recours prévus par la loi.
+
+Une copie du dossier signé sera mise à disposition du client.
+
+La signature du client porte sur le contrat et le questionnaire de santé réunis dans le même dossier.`;
+}
+
+function answer(id) {
+    return document.querySelector(
+        `input[name="${id}"]:checked`
+    )?.value || "";
+}
+
+function renderQuestions() {
+
+    const container = $("questions");
     container.replaceChildren();
 
-    let attentionCount = 0;
+    for (const q of QUESTIONS) {
 
-    const neutralQuestions = [
-        "q10",
-        "q11"
-    ];
+        const block = document.createElement("div");
+        block.className = "question";
+        block.id = `block-${q.id}`;
 
-    for (const item of answers) {
+        const title = document.createElement("div");
+        title.textContent = q.label;
+        block.appendChild(title);
 
-        const invalid =
-            !["Oui", "Non"]
-                .includes(item.answer);
+        const choices = document.createElement("div");
+        choices.className = "choices";
 
-        const attention =
-            invalid ||
-            (
-                item.id === "q12"
+        for (const response of ["Oui", "Non"]) {
 
-                    ? item.answer !== "Oui"
+            const label = document.createElement("label");
+            label.className = "choice";
 
-                    : !neutralQuestions.includes(item.id) &&
-                        item.answer === "Oui"
+            const radio = document.createElement("input");
+            radio.type = "radio";
+            radio.name = q.id;
+            radio.value = response;
+
+            radio.addEventListener(
+                "change",
+                refreshQuestions
             );
 
-        if (attention) {
-            attentionCount++;
+            label.append(
+                radio,
+                document.createTextNode(response)
+            );
+
+            choices.appendChild(label);
         }
 
-        const block =
-            document.createElement("div");
+        block.appendChild(choices);
 
-        block.className = "question";
+        if (q.details) {
 
-        const question =
-            document.createElement("div");
+            const details = document.createElement("textarea");
 
-        question.textContent =
-            String(item.question || "");
-
-        const answer =
-            document.createElement("div");
-
-        answer.className =
-            attention
-                ? "answer attention"
-                : "answer";
-
-        answer.textContent =
-            invalid
-                ? "Réponse invalide ou manquante"
-                : item.answer;
-
-        block.append(
-            question,
-            answer
-        );
-
-        if (item.details) {
-
-            const details =
-                document.createElement("p");
-
-            details.className = "preformatted";
-
-            details.textContent = item.details;
+            details.id = `details-${q.id}`;
+            details.placeholder =
+                q.placeholder || "Si oui, précise...";
+            details.maxLength = 1000;
+            details.hidden = true;
 
             block.appendChild(details);
         }
@@ -1968,73 +973,180 @@ function renderHealth(answers) {
         container.appendChild(block);
     }
 
-    $("healthWarning").textContent =
-        attentionCount > 0
-
-            ? `${attentionCount} réponse(s) à examiner avec le client. Aucune décision médicale automatique.`
-
-            : "Aucune réponse signalée par le filtre. La vérification complète du questionnaire reste obligatoire.";
+    refreshQuestions();
 }
 
-// ==========================================
-// SIGNATURE TACTILE
-// ==========================================
+function refreshQuestions() {
 
-function createSignaturePad(canvas) {
+    for (const q of QUESTIONS) {
 
+        const block = $(`block-${q.id}`);
+
+        const visible =
+            !q.parent || answer(q.parent) === "Oui";
+
+        block.hidden = !visible;
+
+        if (!visible) {
+
+            block.querySelectorAll("input")
+                .forEach(input => input.checked = false);
+
+            const details = $(`details-${q.id}`);
+
+            if (details) details.value = "";
+        }
+
+        if (q.details) {
+
+            const details = $(`details-${q.id}`);
+
+            details.hidden =
+                !visible || answer(q.id) !== "Oui";
+
+            if (details.hidden) details.value = "";
+        }
+    }
+}
+
+function collectHealth() {
+
+    return QUESTIONS
+        .filter(q => !$(`block-${q.id}`).hidden)
+        .map(q => ({
+            id: q.id,
+            question: q.label,
+            answer: answer(q.id),
+            details: q.details && answer(q.id) === "Oui"
+                ? value(`details-${q.id}`)
+                : ""
+        }));
+}
+
+function validateIdentity() {
+
+    const fields = [
+        "lastName",
+        "firstName",
+        "address",
+        "birthDate",
+        "phone",
+        "venue",
+        "price"
+    ];
+
+    for (const id of fields) {
+
+        if (!value(id) || !$(id).checkValidity()) {
+
+            $(id).focus();
+
+            throw new Error(
+                "Merci de compléter correctement toutes les informations."
+            );
+        }
+    }
+
+    const age = calculateAge(value("birthDate"));
+
+    if (!Number.isFinite(age) || age > 120) {
+        throw new Error("Date de naissance invalide.");
+    }
+
+    if (age < 16) {
+        throw new Error(
+            "OYA accepte uniquement les clients âgés de 16 ans minimum."
+        );
+    }
+
+    const digits = value("phone").replace(/\D/g, "");
+
+    if (digits.length < 6 || digits.length > 15) {
+        throw new Error("Numéro de téléphone invalide.");
+    }
+}
+
+function validateContract() {
+
+    if (
+        !checked("contractAccepted") ||
+        !checked("designAccepted")
+    ) {
+        throw new Error(
+            "Merci de confirmer le contrat et le tatouage convenu."
+        );
+    }
+}
+
+function validateHealth() {
+
+    for (const q of QUESTIONS) {
+
+        const block = $(`block-${q.id}`);
+
+        if (block.hidden) continue;
+
+        if (!answer(q.id)) {
+
+            block.scrollIntoView({
+                behavior: "smooth",
+                block: "center"
+            });
+
+            throw new Error(
+                "Merci de répondre à toutes les questions."
+            );
+        }
+
+        if (
+            q.details &&
+            answer(q.id) === "Oui" &&
+            !value(`details-${q.id}`)
+        ) {
+
+            $(`details-${q.id}`).focus();
+
+            throw new Error(
+                "Merci de compléter les précisions demandées."
+            );
+        }
+    }
+}
+
+function createSignaturePad(id) {
+
+    const canvas = $(id);
     const ctx = canvas.getContext("2d");
 
     let strokes = [];
-
-    let active = null;
-
-    let pointer = null;
+    let activeStroke = null;
+    let pointerId = null;
 
     function redraw() {
 
-        const rect =
-            canvas.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
 
-        if (
-            !rect.width ||
-            !rect.height
-        ) {
-            return;
-        }
+        if (!rect.width || !rect.height) return;
 
         const ratio = Math.min(
             window.devicePixelRatio || 1,
             3
         );
 
-        canvas.width =
-            Math.round(rect.width * ratio);
+        canvas.width = Math.round(rect.width * ratio);
+        canvas.height = Math.round(rect.height * ratio);
 
-        canvas.height =
-            Math.round(rect.height * ratio);
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
 
-        ctx.fillStyle = "#fff";
-
-        ctx.fillRect(
-            0,
-            0,
-            canvas.width,
-            canvas.height
-        );
-
-        ctx.strokeStyle = "#111";
-
+        ctx.strokeStyle = "#111111";
         ctx.lineWidth = 2.2 * ratio;
-
         ctx.lineCap = "round";
-
         ctx.lineJoin = "round";
 
         for (const stroke of strokes) {
 
-            if (stroke.length < 2) {
-                continue;
-            }
+            if (stroke.length < 2) continue;
 
             ctx.beginPath();
 
@@ -2044,7 +1156,6 @@ function createSignaturePad(canvas) {
             );
 
             for (const point of stroke.slice(1)) {
-
                 ctx.lineTo(
                     point.x * canvas.width,
                     point.y * canvas.height
@@ -2057,114 +1168,68 @@ function createSignaturePad(canvas) {
 
     function point(event) {
 
-        const rect =
-            canvas.getBoundingClientRect();
+        const rect = canvas.getBoundingClientRect();
 
         return {
-
-            x: Math.max(
-                0,
-                Math.min(
-                    1,
-                    (event.clientX - rect.left) /
-                        rect.width
-                )
-            ),
-
-            y: Math.max(
-                0,
-                Math.min(
-                    1,
-                    (event.clientY - rect.top) /
-                        rect.height
-                )
-            )
+            x: Math.max(0, Math.min(
+                1,
+                (event.clientX - rect.left) / rect.width
+            )),
+            y: Math.max(0, Math.min(
+                1,
+                (event.clientY - rect.top) / rect.height
+            ))
         };
     }
 
-    canvas.addEventListener(
-        "pointerdown",
-        event => {
+    canvas.addEventListener("pointerdown", event => {
 
-            if (
-                busy ||
-                pointer !== null
-            ) {
-                return;
-            }
+        if (pointerId !== null || submitting) return;
 
-            event.preventDefault();
+        event.preventDefault();
 
-            pointer = event.pointerId;
+        pointerId = event.pointerId;
 
-            canvas.setPointerCapture(pointer);
+        canvas.setPointerCapture(pointerId);
 
-            active = [point(event)];
+        activeStroke = [point(event)];
+        strokes.push(activeStroke);
+    });
 
-            strokes.push(active);
-        }
-    );
+    canvas.addEventListener("pointermove", event => {
 
-    canvas.addEventListener(
-        "pointermove",
-        event => {
+        if (
+            pointerId !== event.pointerId ||
+            !activeStroke
+        ) return;
 
-            if (
-                busy ||
-                pointer !== event.pointerId ||
-                !active
-            ) {
-                return;
-            }
+        event.preventDefault();
 
-            event.preventDefault();
+        activeStroke.push(point(event));
 
-            active.push(point(event));
-
-            redraw();
-        }
-    );
+        redraw();
+    });
 
     function stop(event) {
 
-        if (
-            event.pointerId !== pointer
-        ) {
-            return;
-        }
+        if (event.pointerId !== pointerId) return;
 
-        pointer = null;
-
-        active = null;
+        activeStroke = null;
+        pointerId = null;
     }
 
-    canvas.addEventListener(
-        "pointerup",
-        stop
-    );
-
-    canvas.addEventListener(
-        "pointercancel",
-        stop
-    );
-
-    canvas.addEventListener(
-        "lostpointercapture",
-        stop
-    );
+    canvas.addEventListener("pointerup", stop);
+    canvas.addEventListener("pointercancel", stop);
+    canvas.addEventListener("lostpointercapture", stop);
 
     return {
 
         redraw,
 
         clear() {
-
             strokes = [];
-
-            active = null;
-
-            pointer = null;
-
+            activeStroke = null;
+            pointerId = null;
             redraw();
         },
 
@@ -2172,24 +1237,15 @@ function createSignaturePad(canvas) {
 
             return strokes.some(stroke => {
 
-                if (stroke.length < 3) {
-                    return false;
-                }
+                if (stroke.length < 3) return false;
 
                 let distance = 0;
 
-                for (
-                    let i = 1;
-                    i < stroke.length;
-                    i++
-                ) {
+                for (let i = 1; i < stroke.length; i++) {
 
                     distance += Math.hypot(
-                        stroke[i].x -
-                            stroke[i - 1].x,
-
-                        stroke[i].y -
-                            stroke[i - 1].y
+                        stroke[i].x - stroke[i - 1].x,
+                        stroke[i].y - stroke[i - 1].y
                     );
                 }
 
@@ -2200,735 +1256,600 @@ function createSignaturePad(canvas) {
         export() {
 
             if (!this.valid()) {
-
-                throw new Error(
-                    "Signature manquante."
-                );
+                throw new Error("Signature manquante.");
             }
 
             redraw();
 
-            return canvas.toDataURL(
-                "image/png"
-            );
+            return canvas.toDataURL("image/png");
         }
     };
 }
 
-// ==========================================
-// VALIDATION DU DOSSIER
-// ==========================================
+function clearSignatures() {
 
-function setApprovalBusy(value) {
+    signaturePads.clientSignature?.clear();
+    signaturePads.parentSignature?.clear();
 
-    busy = value;
-
-    for (const id of [
-        "approveButton",
-        "refuseButton",
-        "backButton",
-        "clearSignatureButton",
-        "reviewConfirmed",
-        "parentVerified",
-        "downloadPdfButton"
-    ]) {
-
-        $(id).disabled = value;
-    }
+    $("finalConsent").checked = false;
+    $("parentConsent").checked = false;
+    $("parentPhotoConsent").checked = false;
 }
 
-function validateForApproval() {
+function renderSummary() {
 
-    const content = current.content;
+    const summary = $("summary");
+    summary.replaceChildren();
 
-    if (
-        content.contract.accepted !== true ||
-        content.contract.design_accepted !== true ||
-        content.consent_accepted !== true
-    ) {
-
-        throw new Error(
-            "Consentement client incomplet."
-        );
-    }
-
-    const birth = String(
-        content.identity.birth_date || ""
-    );
-
-    if (
-        !/^\d{4}-\d{2}-\d{2}$/.test(birth)
-    ) {
-
-        throw new Error(
-            "Date de naissance invalide."
-        );
-    }
-
-    const [year, month, day] =
-        birth.split("-").map(Number);
-
-    const now = new Date();
-
-    const birthDate = new Date(
-        year,
-        month - 1,
-        day
-    );
-
-    if (
-        birthDate.getFullYear() !== year ||
-        birthDate.getMonth() !== month - 1 ||
-        birthDate.getDate() !== day ||
-        birthDate > now
-    ) {
-
-        throw new Error(
-            "Date de naissance invalide."
-        );
-    }
-
-    let age = now.getFullYear() - year;
-
-    if (
-        now.getMonth() < month - 1 ||
-
-        (
-            now.getMonth() === month - 1 &&
-            now.getDate() < day
-        )
-    ) {
-
-        age--;
-    }
-
-    if (
-        age < 16 ||
-        age > 120 ||
-        (age < 18 && !current.parent) ||
-        (age < 18 && content.minor !== true)
-    ) {
-
-        throw new Error(
-            "Conditions d'âge ou autorisation non respectées."
-        );
-    }
-
-    const requiredQuestions = [
-        "q1",
-        "q2a",
-        "q2b",
-        "q2c",
-        "q2d",
-        "q2e",
-        "q2f",
-        "q2g",
-        "q2h",
-        "q2i",
-        "q3",
-        "q4",
-        "q5",
-        "q6",
-        "q7",
-        "q8",
-        "q9",
-        "q10",
-        "q11",
-        "q12",
-        "q13"
+    const lines = [
+        `${value("firstName")} ${value("lastName")}`,
+        `Date : ${localDate()}`,
+        `Lieu : ${value("venue")}`,
+        `Prix : ${formattedPrice()}`,
+        `Mode : ${session.source === "event" ? "Soirée" : "Salon"}`
     ];
 
-    const answers = new Map();
+    for (const line of lines) {
 
-    for (const item of content.health) {
-
-        if (
-            answers.has(item.id) ||
-            !["Oui", "Non"].includes(item.answer)
-        ) {
-
-            throw new Error(
-                "Questionnaire incohérent."
-            );
-        }
-
-        answers.set(
-            item.id,
-            item
-        );
+        const p = document.createElement("p");
+        p.textContent = line;
+        summary.appendChild(p);
     }
 
-    if (
-        answers.get("q10")?.answer === "Oui"
-    ) {
+    $("parentSection").hidden = !isMinor();
 
-        requiredQuestions.push("q10a");
-    }
-
-    if (
-        answers.get("q11")?.answer === "Oui"
-    ) {
-
-        requiredQuestions.push("q11a");
-    }
-
-    for (const id of requiredQuestions) {
-
-        if (!answers.has(id)) {
-
-            throw new Error(
-                "Questionnaire incomplet."
-            );
-        }
-    }
-
-    if (
-        answers.size !==
-            requiredQuestions.length
-    ) {
-
-        throw new Error(
-            "Questionnaire incompatible."
-        );
-    }
-
-    for (const id of [
-        "q1",
-        "q2i",
-        "q3",
-        "q7",
-        "q9",
-        "q10a",
-        "q13"
-    ]) {
-
-        const item = answers.get(id);
-
-        if (
-            item?.answer === "Oui" &&
-            !String(item.details || "").trim()
-        ) {
-
-            throw new Error(
-                "Précisions manquantes dans le questionnaire."
-            );
-        }
-    }
-
-    if (
-        !Number.isFinite(
-            content.prestation.price
-        ) ||
-
-        content.prestation.price < 0 ||
-
-        content.prestation.price > 100000
-    ) {
-
-        throw new Error(
-            "Prix invalide."
-        );
-    }
-
-    if (
-        !$("reviewConfirmed").checked
-    ) {
-
-        throw new Error(
-            "Confirme la vérification du dossier."
-        );
-    }
-
-    if (
-        (
-            age < 18 ||
-            content.minor === true
-        ) &&
-
-        !$("parentVerified").checked
-    ) {
-
-        throw new Error(
-            "Confirme la vérification du représentant légal."
-        );
-    }
-
-    if (!artistPad.valid()) {
-
-        throw new Error(
-            "Appose ta signature."
-        );
-    }
+    $("parentPhotoSection").hidden =
+        !isMinor() || !checked("photoAccepted");
 }
 
-// ==========================================
-// APPROBATION
-// ==========================================
+function showStep(step) {
 
-async function approveDossier() {
+    currentStep = step;
 
-    if (
-        !authorized ||
-        !current ||
-        busy
-    ) {
-        return;
+    document.querySelectorAll(".step")
+        .forEach(element => {
+            element.hidden = element.id !== `step${step}`;
+        });
+
+    $("stepLabel").textContent =
+        `Étape ${step} sur 5`;
+
+    $("progressBar").style.width =
+        `${step * 20}%`;
+
+    if (step === 2) {
+        $("contractText").textContent =
+            contractContent();
     }
 
-    clearMessages();
+    if (step === 4) {
 
-    const epoch = sessionEpoch;
+        renderSummary();
 
-    const id = current.metadata.id;
+        requestAnimationFrame(() => {
+
+            signaturePads.clientSignature.redraw();
+
+            if (isMinor()) {
+                signaturePads.parentSignature.redraw();
+            }
+        });
+    }
+
+    window.scrollTo({
+        top: 0,
+        behavior: "auto"
+    });
+}
+
+function goNext(target) {
+
+    clearError();
 
     try {
 
-        validateForApproval();
+        if (currentStep === 1) {
+
+            validateIdentity();
+
+            $("contractAccepted").checked = false;
+            $("designAccepted").checked = false;
+
+            clearSignatures();
+        }
+
+        if (currentStep === 2) {
+
+            validateContract();
+            clearSignatures();
+        }
+
+        if (currentStep === 3) {
+
+            validateHealth();
+            clearSignatures();
+        }
+
+        showStep(target);
+
+    } catch (error) {
+        showError(error.message);
+    }
+}
+
+function validateSignatures() {
+
+    if (!checked("finalConsent")) {
+        throw new Error(
+            "Merci de confirmer ton consentement."
+        );
+    }
+
+    if (!signaturePads.clientSignature.valid()) {
+        throw new Error(
+            "Merci d'apposer ta signature."
+        );
+    }
+
+    if (isMinor()) {
+
+        const fields = [
+            "parentLastName",
+            "parentFirstName",
+            "parentAddress",
+            "parentPhone",
+            "parentRole"
+        ];
+
+        for (const id of fields) {
+
+            if (!value(id)) {
+
+                $(id).focus();
+
+                throw new Error(
+                    "Merci de compléter les informations du représentant légal."
+                );
+            }
+        }
+
+        if (!checked("parentConsent")) {
+            throw new Error(
+                "L'autorisation du représentant légal est obligatoire."
+            );
+        }
+
+        if (!signaturePads.parentSignature.valid()) {
+            throw new Error(
+                "La signature du représentant légal est obligatoire."
+            );
+        }
+    }
+}
+
+async function sha256(text) {
+
+    const digest = await crypto.subtle.digest(
+        "SHA-256",
+        new TextEncoder().encode(text)
+    );
+
+    return Array.from(new Uint8Array(digest))
+        .map(byte => byte.toString(16).padStart(2, "0"))
+        .join("");
+}
+
+function collectDossier() {
+
+    return {
+        template_version: TEMPLATE_VERSION,
+        reference: session.reference,
+        source: session.source,
+        date: localDate(),
+        signed_at_client: new Date().toISOString(),
+
+        identity: {
+            last_name: value("lastName"),
+            first_name: value("firstName"),
+            address: value("address"),
+            birth_date: value("birthDate"),
+            phone: value("phone"),
+            age: calculateAge(value("birthDate"))
+        },
+
+        prestation: {
+            venue: value("venue"),
+            price: Number(value("price")),
+            currency: "EUR"
+        },
+
+        contract: {
+            text: contractContent(),
+            accepted: true,
+            design_accepted: true,
+            photo_authorized:
+                checked("photoAccepted") &&
+                (
+                    !isMinor() ||
+                    checked("parentPhotoConsent")
+                )
+        },
+
+        health: collectHealth(),
+
+        consent: CONSENT,
+        consent_accepted: true,
+        minor: isMinor(),
+        test_mode: true
+    };
+}
+
+function collectParent() {
+
+    return {
+        template_version: TEMPLATE_VERSION,
+        reference: session.reference,
+
+        minor: {
+            first_name: value("firstName"),
+            last_name: value("lastName"),
+            birth_date: value("birthDate")
+        },
+
+        representative: {
+            last_name: value("parentLastName"),
+            first_name: value("parentFirstName"),
+            address: value("parentAddress"),
+            phone: value("parentPhone"),
+            role: value("parentRole")
+        },
+
+        date: localDate(),
+        venue: value("venue"),
+        signed_at_client: new Date().toISOString(),
+
+        consent:
+            "Je déclare disposer de l'autorité nécessaire, être présent lors de la prestation, avoir reçu les informations relatives aux risques et autoriser le tatouage convenu pour le mineur identifié dans ce dossier.",
+
+        consent_accepted: true,
+
+        photo_authorized:
+            checked("photoAccepted") &&
+            checked("parentPhotoConsent"),
+
+        test_mode: true
+    };
+}
+
+async function submitDossier() {
+
+    if (submitting || submitted) return;
+
+    clearError();
+
+    try {
+
+        validateIdentity();
+        validateContract();
+        validateHealth();
+        validateSignatures();
+
+        submitting = true;
+
+        $("submitButton").disabled = true;
+        $("submitButton").textContent =
+            "Transmission en cours...";
+
+        document.querySelectorAll(
+            "#step4 input, #step4 textarea, #step4 select, #step4 button"
+        ).forEach(element => {
+            element.disabled = true;
+        });
+
+        const payload = JSON.stringify(
+            collectDossier()
+        );
 
         const signature =
-            artistPad.export();
+            signaturePads.clientSignature.export();
 
-        const hash =
-            current.verified.hash;
+        const documentHash = await sha256(payload);
 
-        setApprovalBusy(true);
+        let parentPayload = null;
+        let parentSignature = null;
+        let parentHash = null;
 
-        const { error } = await db.rpc(
-            "oya_documents_approve",
-            {
-                p_dossier_id: id,
-                p_signature: signature,
-                p_document_hash: hash,
-                p_key_id: KEY_ID
+        if (isMinor()) {
+
+            parentPayload = JSON.stringify(
+                collectParent()
+            );
+
+            parentSignature =
+                signaturePads.parentSignature.export();
+
+            parentHash = await sha256(parentPayload);
+        }
+
+        let data;
+        let confirmedByBridge = false;
+        try {
+            data = await documentRpc(
+                "oya_documents_submit",
+                {
+                    p_token: token,
+                    p_payload: payload,
+                    p_signature: signature,
+                    p_document_hash: documentHash,
+                    p_key_id: KEY_ID,
+                    p_parent_payload: parentPayload,
+                    p_parent_signature: parentSignature,
+                    p_parent_hash: parentHash
+                }
+            );
+
+            if (!data || data.status !== "submitted") {
+                throw new Error("Le serveur n’a pas confirmé la transmission.");
             }
-        );
-
-        if (
-            !authorized ||
-            epoch !== sessionEpoch
-        ) {
-            return;
+        } catch (sendError) {
+            $("submitButton").textContent = "Vérification de la transmission...";
+            confirmedByBridge = await verifyEventSubmission();
+            if (!confirmedByBridge) {
+                throw new Error(
+                    sendError.message + " Ton formulaire reste rempli. " +
+                    "Réessaie ou retourne à la file d’attente pour vérifier ton dossier."
+                );
+            }
         }
 
-        if (error) {
+        submitted = true;
 
-            throw new Error(
-                "Validation non confirmée. Actualise le dossier avant de recommencer."
-            );
-        }
+        $("finalReference").textContent =
+            `Référence : ${session.reference}`;
 
-        setApprovalBusy(false);
+        token = null;
+        // Le lien n'est supprimé qu'après confirmation de la réception.
+        try { history.replaceState(null, "", location.pathname); } catch {}
 
-        await readDossier(id);
+        document.querySelectorAll(
+            "input, textarea, select"
+        ).forEach(element => {
 
-        if (
-            current?.metadata.status ===
-                "approved"
-        ) {
+            if (
+                element.type === "checkbox" ||
+                element.type === "radio"
+            ) {
+                element.checked = false;
+            } else {
+                element.value = "";
+            }
+        });
 
-            showMessage(
-                "Dossier signé et validé."
-            );
+        signaturePads.clientSignature.clear();
+        signaturePads.parentSignature.clear();
 
-        } else {
+        $("contractText").textContent = "";
+        $("summary").replaceChildren();
 
-            showError(
-                "Vérifie le statut du dossier avant toute nouvelle validation."
-            );
+        showStep(5);
+        if (session.source === "event") {
+            $("returnQueue").hidden = false;
+            // Le marqueur d'interface doit correspondre au dossier réellement
+            // transmis, pas seulement au dernier ticket ouvert sur ce téléphone.
+            const verified = confirmedByBridge || await verifyEventSubmission();
+            if (verified && readQueueTicket() === initialQueueTicket) {
+                try { sessionStorage.setItem("oya_document_done", initialQueueTicket); } catch {}
+            }
+            // Même si la vérification secondaire est indisponible, la réception
+            // a été confirmée par le RPC de soumission.
+            setTimeout(() => location.replace("./"), 1800);
         }
 
     } catch (error) {
-
-        showError(error.message);
-
-    } finally {
-
-        setApprovalBusy(false);
-    }
-}
-
-// ==========================================
-// REFUS
-// ==========================================
-
-async function refuseDossier() {
-
-    if (
-        !authorized ||
-        !current ||
-        busy
-    ) {
-        return;
-    }
-
-    if (
-        !window.confirm(
-            "Confirmer le refus de cette prestation ?"
-        )
-    ) {
-        return;
-    }
-
-    clearMessages();
-
-    const epoch = sessionEpoch;
-
-    const id = current.metadata.id;
-
-    setApprovalBusy(true);
-
-    try {
-
-        const { error } = await db.rpc(
-            "oya_documents_refuse",
-            {
-                p_dossier_id: id
-            }
-        );
-
-        if (
-            !authorized ||
-            epoch !== sessionEpoch
-        ) {
-            return;
-        }
-
-        if (error) {
-
-            throw new Error(
-                "Impossible de confirmer le refus."
-            );
-        }
-
-        setApprovalBusy(false);
-
-        await readDossier(id);
-
-        if (
-            current?.metadata.status ===
-                "refused"
-        ) {
-
-            showMessage(
-                "Dossier refusé."
-            );
-
-        } else {
-
-            showError(
-                "Le statut du dossier doit être vérifié."
-            );
-        }
-
-    } catch (error) {
-
-        showError(error.message);
-
-    } finally {
-
-        setApprovalBusy(false);
-    }
-}
-
-// ==========================================
-// GENERATION ET TELECHARGEMENT DU PDF
-// ==========================================
-
-async function downloadPdf() {
-
-    if (
-        !authorized ||
-        !current ||
-        busy
-    ) {
-        return;
-    }
-
-    if (
-        !current.artist ||
-
-        !["approved", "completed", "archived"]
-            .includes(current.metadata.status)
-    ) {
 
         showError(
-            "Le dossier doit être signé et validé."
+            error.message ||
+            "Une erreur est survenue."
         );
-
-        return;
-    }
-
-    clearMessages();
-
-    const epoch = sessionEpoch;
-
-    const dossier = current;
-
-    const request = readEpoch;
-
-    const button =
-        $("downloadPdfButton");
-
-    setApprovalBusy(true);
-
-    button.textContent =
-        "Génération du PDF...";
-
-    try {
-
-        if (
-            !window.OYA_PDF ||
-            !window.jspdf?.jsPDF
-        ) {
-
-            throw new Error(
-                "Module PDF indisponible. Actualise la page."
-            );
-        }
-
-        const result =
-            await OYA_PDF.generate(dossier);
-
-        if (
-            !authorized ||
-            epoch !== sessionEpoch ||
-            request !== readEpoch ||
-            current !== dossier
-        ) {
-
-            return;
-        }
-
-        result.pdf.save(
-            result.filename
-        );
-
-        showMessage(
-            "PDF généré. Vérifie son téléchargement."
-        );
-
-    } catch (error) {
-
-        if (
-            authorized &&
-            epoch === sessionEpoch
-        ) {
-
-            showError(
-                error.message ||
-                "Impossible de générer le PDF."
-            );
-        }
 
     } finally {
 
-        setApprovalBusy(false);
+        submitting = false;
 
-        button.textContent =
-            "Télécharger le dossier PDF";
+        if (!submitted) {
+
+            document.querySelectorAll(
+                "#step4 input, #step4 textarea, #step4 select, #step4 button"
+            ).forEach(element => {
+                element.disabled = false;
+            });
+
+            $("submitButton").textContent =
+                "Signer et transmettre";
+        }
     }
 }
 
-// ==========================================
-// INITIALISATION
-// ==========================================
-
-async function openRequestedDossier() {
-    const id = new URLSearchParams(location.search).get("dossier");
-    if (id && /^[a-f0-9-]{36}$/i.test(id)) await readDossier(id);
-}
-async function restoreArtistSession() {
-    const {data} = await db.auth.getSession();
-    if (!data?.session) return;
-    const result = await db.rpc("oya_documents_session");
-    if (result.error || result.data?.authorized !== true || result.data.role !== "artist") {
-        await db.auth.signOut(); return;
-    }
-    authorized = true; sessionEpoch++; showDashboard();
-    await refreshDossiers(); await openRequestedDossier();
-}
-function initialize() {
+async function initialize() {
 
     try {
 
         if (
             !window.isSecureContext ||
             !window.crypto?.subtle ||
-            !window.supabase ||
             !window.OYA_DOCUMENTS_CONFIG
         ) {
-
             throw new Error(
                 "Configuration OYA indisponible."
             );
         }
 
-        const config =
-            window.OYA_DOCUMENTS_CONFIG;
-
-        db = window.supabase.createClient(
-
-            config.SUPABASE_URL,
-
-            config.SUPABASE_PUBLISHABLE_KEY,
-
-            {
-                auth: {
-
-                    persistSession: true,
-                    storage: sessionStorage,
-
-                    autoRefreshToken: true,
-
-                    detectSessionInUrl: false
-                }
-            }
+        const params = new URLSearchParams(
+            location.hash.slice(1)
         );
 
-        artistPad = createSignaturePad(
-            $("artistSignature")
+        token = params.get("token");
+
+        if (
+            !token ||
+            !/^[a-f0-9]{64}$/.test(token)
+        ) {
+            throw new Error(
+                "Lien de dossier manquant ou invalide. Retourne à la file d’attente et appuie sur « Compléter / vérifier mon dossier »."
+            );
+        }
+
+        // Conserve le fragment privé pendant le remplissage et les tentatives.
+        // Il n'est jamais envoyé dans l'URL de la requête.
+        documentsConfig = window.OYA_DOCUMENTS_CONFIG;
+        if (typeof documentsConfig.SUPABASE_PUBLISHABLE_KEY !== "string" ||
+            typeof documentsConfig.SUPABASE_URL !== "string" ||
+            new URL(documentsConfig.SUPABASE_URL).protocol !== "https:") {
+            throw new Error("Configuration OYA indisponible.");
+        }
+        initialQueueTicket = readQueueTicket();
+
+        const data = await documentRpc(
+            "oya_documents_open",
+            { p_token: token },
+            15000
         );
 
-        db.auth.onAuthStateChange(event => {
+        if (
+            !data?.reference ||
+            !["event", "studio"].includes(data.source)
+        ) {
+            throw new Error(
+                "Ce dossier est expiré, invalide ou déjà transmis. Retourne à la file d’attente pour le vérifier."
+            );
+        }
 
-            if (event === "SIGNED_OUT") {
+        session = data;
 
-                resetApplication();
-            }
-        });
+        $("birthDate").max = localDate();
+
+        $("eventInfo").textContent =
+            session.source === "event"
+                ? "Prestation événementielle — Tattoo Flash Night"
+                : "Prestation en salon";
+
+        $("priceLabel").textContent =
+            session.source === "event"
+                ? "Tarif du flash affiché (€)"
+                : "Prix convenu avec la tatoueuse (€)";
+
+        $("consentText").textContent = CONSENT;
+
+        renderQuestions();
+
+        signaturePads.clientSignature =
+            createSignaturePad("clientSignature");
+
+        signaturePads.parentSignature =
+            createSignaturePad("parentSignature");
+
+        $("loading").hidden = true;
+        $("application").hidden = false;
+
+        showStep(1);
 
     } catch (error) {
 
-        showError(error.message);
+        $("loading").hidden = true;
 
-        $("loginButton").disabled = true;
+        showError(
+            (error.message || "Impossible d'ouvrir le dossier.") +
+            " Tu peux retourner à la file d’attente."
+        );
     }
 }
 
-// ==========================================
-// EVENEMENTS
-// ==========================================
+document.querySelectorAll("[data-next]")
+    .forEach(button => {
 
-$("loginForm").addEventListener(
-    "submit",
-    login
-);
+        button.addEventListener("click", () => {
+            if (!submitting) {
+                goNext(Number(button.dataset.next));
+            }
+        });
+    });
 
-$("logoutButton").addEventListener(
+document.querySelectorAll("[data-back]")
+    .forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            if (submitting) return;
+
+            clearError();
+            clearSignatures();
+
+            showStep(Number(button.dataset.back));
+        });
+    });
+
+document.querySelectorAll("[data-clear]")
+    .forEach(button => {
+
+        button.addEventListener("click", () => {
+
+            if (!submitting) {
+                signaturePads[
+                    button.dataset.clear
+                ]?.clear();
+            }
+        });
+    });
+
+$("submitButton").addEventListener(
     "click",
-    logout
+    submitDossier
 );
 
-$("createButton").addEventListener(
-    "click",
-    createDossier
-);
+window.addEventListener("resize", () => {
 
-$("copyButton").addEventListener(
-    "click",
-    copyLink
-);
+    if (currentStep === 4) {
 
-$("shareButton").addEventListener(
-    "click",
-    shareLink
-);
-
-$("openClientButton").addEventListener(
-    "click",
-    () => {
-
-        if (
-            authorized &&
-            $("clientLink").value
-        ) {
-
-            window.open(
-                $("clientLink").value,
-                "_blank",
-                "noopener,noreferrer"
-            );
-        }
-    }
-);
-
-$("refreshButton").addEventListener(
-    "click",
-    async () => { await refreshDossiers(); await openRequestedDossier(); }
-);
-
-$("filter").addEventListener(
-    "change",
-    renderDossiers
-);
-
-$("backButton").addEventListener(
-    "click",
-    async () => {
-
-        if (busy) return;
-
-        clearMessages();
-
-        showDashboard();
-
-        await refreshDossiers();
-    }
-);
-
-$("clearSignatureButton").addEventListener(
-    "click",
-    () => {
-
-        if (!busy) {
-
-            artistPad?.clear();
-        }
-    }
-);
-
-$("approveButton").addEventListener(
-    "click",
-    approveDossier
-);
-
-$("refuseButton").addEventListener(
-    "click",
-    refuseDossier
-);
-
-$("downloadPdfButton").addEventListener(
-    "click",
-    downloadPdf
-);
-
-document.addEventListener("visibilitychange", () => {
-    if (!document.hidden && authorized && !busy && !$("dashboard").hidden) {
-        void refreshDossiers();
+        signaturePads.clientSignature?.redraw();
+        signaturePads.parentSignature?.redraw();
     }
 });
 
-window.addEventListener(
-    "resize",
-    () => artistPad?.redraw()
-);
+window.addEventListener("pagehide", event => {
 
-window.addEventListener(
-    "pagehide",
-    event => {
+    if (event.persisted) {
 
-        if (event.persisted) {
+        token = null;
 
-            resetApplication();
+        $("application").hidden = true;
 
-            db?.auth.signOut()
-                .catch(() => {});
-        }
+        document.querySelectorAll(
+            "input, textarea, select"
+        ).forEach(element => {
+
+            if (
+                element.type === "checkbox" ||
+                element.type === "radio"
+            ) {
+                element.checked = false;
+            } else {
+                element.value = "";
+            }
+        });
+
+        signaturePads.clientSignature?.clear();
+        signaturePads.parentSignature?.clear();
+
+        $("contractText").textContent = "";
+        $("summary").replaceChildren();
     }
-);
+});
+
+window.addEventListener("pageshow", event => {
+    if (event.persisted) location.reload();
+});
 
 initialize();
-if(db) void restoreArtistSession().catch(()=>showError("Connexion indisponible."));
 </script>
 
 </body>
