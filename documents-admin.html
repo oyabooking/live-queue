@@ -11,6 +11,7 @@
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="./documents-config.js"></script>
+<script src="./config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf@3.0.3/dist/jspdf.umd.min.js"></script>
 <script src="./documents-pdf.js"></script>
 
@@ -188,6 +189,18 @@ button:disabled {
 
 .dossier button {
     margin-top: 10px;
+}
+.dossier strong.client-title {
+    display: block;
+    font-size: 19px;
+    color: var(--gold);
+    overflow-wrap: anywhere;
+}
+.dossier .notice { margin: 8px 0; }
+.dossier-group {
+    font-size: 15px;
+    color: var(--muted);
+    margin: 20px 0 0;
 }
 
 .status {
@@ -440,6 +453,7 @@ footer {
     Actualiser
 </button>
 
+<p id="queueOrderNotice" class="notice" hidden></p>
 <div id="dossierList"></div>
 
 </section>
@@ -648,6 +662,8 @@ const STATUS = {
 let db = null;
 let authorized = false;
 let dossiers = [];
+let queueDb = null;
+let queueSnapshot = {available: false, byId: new Map()};
 let current = null;
 let busy = false;
 let artistPad = null;
@@ -830,6 +846,9 @@ async function verifyDocument(document, role) {
             "Signature manquante."
         );
     }
+    if (signature.encryption_version !== "SERVER-PGP-AES256-1") {
+        throw new Error("Version de signature incompatible.");
+    }
 
     if (
         typeof raw !== "string" ||
@@ -928,6 +947,9 @@ function resetApplication() {
 
     authorized = false;
     dossiers = [];
+    queueSnapshot = {available: false, byId: new Map()};
+    $("queueOrderNotice").textContent = "";
+    $("queueOrderNotice").hidden = true;
 
     clearSensitiveData();
 
@@ -1182,6 +1204,82 @@ async function shareLink() {
 // LISTE DES DOSSIERS
 // ==========================================
 
+// Lit la file uniquement avec la session de la Live Queue existante.
+// Le compte du projet Documents n'est jamais utilisé sur l'autre projet.
+async function loadQueueSnapshot() {
+    const unavailable = {available: false, byId: new Map()};
+    if (typeof OYA_URL !== "string" || typeof OYA_KEY !== "string") {
+        return unavailable;
+    }
+    const controller = new AbortController();
+    let timeout;
+    try {
+        if (!queueDb) {
+            queueDb = window.supabase.createClient(OYA_URL, OYA_KEY, {
+                auth: {
+                    persistSession: true,
+                    autoRefreshToken: false,
+                    detectSessionInUrl: false
+                }
+            });
+        }
+        const read = async () => {
+            const result = await queueDb.auth.getSession();
+            if (result.error || !result.data?.session) return unavailable;
+            const rpc = queueDb.rpc("oya_state", {ticket: null});
+            const {data, error} = await rpc.abortSignal(controller.signal);
+            if (error || !Array.isArray(data?.admin)) return unavailable;
+
+            const byId = new Map();
+            for (const q of data.admin) {
+                if (typeof q.id !== "string" ||
+                    !Number.isSafeInteger(q.number) || q.number < 1 ||
+                    !["active", "waiting"].includes(q.status)) continue;
+                byId.set(q.id, {
+                    number: q.number,
+                    status: q.status,
+                    nickname: typeof q.nickname === "string" ? q.nickname : ""
+                });
+            }
+            return {available: true, byId};
+        };
+        return await Promise.race([
+            read(),
+            new Promise(resolve => {
+                timeout = setTimeout(() => {
+                    controller.abort();
+                    resolve(unavailable);
+                }, 8000);
+            })
+        ]);
+    } catch {
+        return unavailable;
+    } finally {
+        clearTimeout(timeout);
+    }
+}
+
+function queueEntry(dossier) {
+    return dossier.source === "event" && queueSnapshot.available
+        ? queueSnapshot.byId.get(dossier.queue_id) || null
+        : null;
+}
+
+function orderDossiers(a, b) {
+    const qa = queueEntry(a);
+    const qb = queueEntry(b);
+    if (qa && qb) {
+        return (qa.status === "active" ? 0 : 1) -
+               (qb.status === "active" ? 0 : 1) ||
+               qa.number - qb.number;
+    }
+    if (qa || qb) return qa ? -1 : 1;
+    const review = d => ["submitted", "reviewed"].includes(d.status) ? 0 : 1;
+    return review(a) - review(b) ||
+        (Date.parse(b.created_at) || 0) - (Date.parse(a.created_at) || 0) ||
+        String(a.id).localeCompare(String(b.id));
+}
+
 async function refreshDossiers() {
 
     if (!authorized) return;
@@ -1194,9 +1292,10 @@ async function refreshDossiers() {
 
     try {
 
-        const { data, error } = await db.rpc(
-            "oya_documents_list"
-        );
+        const [{data, error}, snapshot] = await Promise.all([
+            db.rpc("oya_documents_list"),
+            loadQueueSnapshot()
+        ]);
 
         if (
             !authorized ||
@@ -1217,6 +1316,7 @@ async function refreshDossiers() {
         }
 
         dossiers = data;
+        queueSnapshot = snapshot;
 
         renderDossiers();
 
@@ -1284,7 +1384,18 @@ function renderDossiers() {
         }
 
         return d.status === filter;
-    });
+    }).sort(orderDossiers);
+
+    const queueNotice = $("queueOrderNotice");
+    const hasEvent = filtered.some(d => d.source === "event");
+    queueNotice.hidden = !hasEvent;
+    if (hasEvent) {
+        queueNotice.textContent = !queueSnapshot.available
+            ? "Ordre de passage indisponible : connecte-toi à Live Queue, puis actualise. Les dossiers sont classés par statut et date."
+            : filtered.some(d => queueEntry(d))
+                ? "File actuelle : dossiers dans l’ordre réel de passage."
+                : "Aucun de ces dossiers ne figure dans la file actuelle. Classement par statut et date.";
+    }
 
     if (!filtered.length) {
 
@@ -1299,7 +1410,21 @@ function renderDossiers() {
         return;
     }
 
+    let lastGroup = null;
+    const hasCurrent = filtered.some(d => queueEntry(d));
+
     for (const dossier of filtered) {
+        const queue = queueEntry(dossier);
+        if (hasCurrent) {
+            const group = queue ? "File actuelle" : "Autres dossiers";
+            if (group !== lastGroup) {
+                const heading = document.createElement("h3");
+                heading.className = "dossier-group";
+                heading.textContent = group;
+                container.appendChild(heading);
+                lastGroup = group;
+            }
+        }
 
         const block =
             document.createElement("div");
@@ -1309,10 +1434,11 @@ function renderDossiers() {
         const title =
             document.createElement("strong");
 
-        title.textContent =
-            dossier.source === "event"
-                ? "Soirée / Événement"
-                : "Salon";
+        title.className = "client-title";
+        const name = typeof dossier.first_name === "string" && dossier.first_name.trim()
+            ? dossier.first_name.trim()
+            : queue?.nickname?.trim() || "Prénom non renseigné";
+        title.textContent = queue ? `N° ${queue.number} · ${name}` : name;
 
         const date =
             document.createElement("p");
@@ -1320,7 +1446,9 @@ function renderDossiers() {
         date.className = "notice";
 
         date.textContent =
-            formatDate(dossier.created_at);
+            (dossier.source === "event" ? "Soirée" : "Salon") +
+            " · " + formatDate(dossier.created_at) +
+            (queue?.status === "active" ? " · En cours de tatouage" : "");
 
         const status =
             document.createElement("span");
@@ -1339,23 +1467,7 @@ function renderDossiers() {
             STATUS[dossier.status] ||
             "Statut inconnu";
 
-        const reference =
-            document.createElement("p");
-
-        reference.className = "notice";
-
-        reference.textContent =
-            "Référence : " +
-            String(dossier.reference || "")
-                .slice(0, 8)
-                .toUpperCase();
-
-        block.append(
-            title,
-            date,
-            status,
-            reference
-        );
+        block.append(title, date, status);
 
         if (dossier.status !== "draft") {
 
@@ -1441,10 +1553,13 @@ async function readDossier(id) {
             return;
         }
         const mainDocument = documents.find(d =>
-            d.document_type === "tattoo_dossier" &&
-            Number(d.document_version) === 1
+            (d.type ?? d.document_type) === "tattoo_dossier" &&
+            Number(d.version ?? d.document_version) === 1
         );
 
+        if (!mainDocument) {
+            throw new Error("Contrat et questionnaire signés introuvables dans ce dossier.");
+        }
         const verified = await verifyDocument(
             mainDocument,
             "client"
@@ -1473,8 +1588,9 @@ async function readDossier(id) {
 
             const parentDocument =
                 documents.find(d =>
-                    d.document_type ===
-                    "parental_authorization"
+                    (d.type ?? d.document_type) ===
+                    "parental_authorization" &&
+                    Number(d.version ?? d.document_version) === 1
                 );
 
             parent = await verifyDocument(
@@ -2785,6 +2901,12 @@ $("downloadPdfButton").addEventListener(
     "click",
     downloadPdf
 );
+
+document.addEventListener("visibilitychange", () => {
+    if (!document.hidden && authorized && !busy && !$("dashboard").hidden) {
+        void refreshDossiers();
+    }
+});
 
 window.addEventListener(
     "resize",
