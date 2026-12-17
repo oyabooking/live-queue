@@ -311,10 +311,6 @@ footer {
 
 <h1>Espace tatoueuse</h1>
 
-<p class="warning">
-    Version de test — dossiers fictifs uniquement.
-</p>
-
 <p id="error" role="alert"></p>
 <p id="message" role="status"></p>
 <p id="sessionStatus" role="status" hidden>Vérification de la connexion…</p>
@@ -1596,7 +1592,10 @@ async function readDossier(id) {
             !content.prestation ||
             !content.contract ||
             !Array.isArray(content.health) ||
-            content.test_mode !== true
+            (content.test_mode !== true &&
+             (content.test_mode !== false ||
+              content.privacy?.notice_version !== "OYA-RGPD-1" ||
+              content.privacy?.health_consent !== true))
         ) {
 
             throw new Error(
@@ -1805,7 +1804,11 @@ function renderDetail() {
         String(content.contract.text || "");
 
     $("consentDetails").textContent =
-        String(content.consent || "");
+        String(content.consent || "") +
+        (content.test_mode === false
+            ? "\n\nConsentement aux données de santé : confirmé. Notice " +
+              String(content.privacy?.notice_version || "")
+            : "\n\nDossier fictif de test — ne pas utiliser pour une prestation réelle.");
 
     $("photoDetails").textContent =
         "Autorisation photographique : " +
@@ -2267,7 +2270,9 @@ function validateForApproval() {
     if (
         content.contract.accepted !== true ||
         content.contract.design_accepted !== true ||
-        content.consent_accepted !== true
+        content.consent_accepted !== true ||
+        (content.test_mode === false &&
+         content.privacy?.health_consent !== true)
     ) {
 
         throw new Error(
