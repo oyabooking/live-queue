@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="noindex,nofollow">
+  <meta name="color-scheme" content="dark">
+  <title>OYA — Dossier salon</title>
+  <script src="./documents-config.js"></script>
+  <style>
+    *{box-sizing:border-box}
+    body{margin:0;padding:32px 22px;min-height:100vh;background:#151515;color:#f5f2ec;font:17px/1.5 system-ui,-apple-system,sans-serif;display:grid;place-items:center}
+    main{width:100%;max-width:440px;text-align:center}
+    img{width:112px;height:112px;object-fit:contain;border-radius:50%;margin-bottom:20px}
+    h1{font-size:26px;line-height:1.2;color:#d4af37;margin:0 0 16px}
+    p{margin:0 0 20px}
+    button{width:100%;font:inherit;font-weight:650;color:#151515;background:#d4af37;padding:15px 20px;border:0;border-radius:10px;cursor:pointer}
+    button:disabled{opacity:.55}
+    [hidden]{display:none!important}
+  </style>
+</head>
+<body>
+  <main>
+    <img src="./logo-oya.png" alt="OYA — Open your Art">
+    <h1>Ton dossier de tatouage</h1>
+    <p id="status" role="status" aria-live="polite">Ouverture du contrat et du questionnaire de santé…</p>
+    <button id="retry" hidden type="button">Réessayer</button>
+    <noscript>Active JavaScript pour ouvrir ton dossier.</noscript>
+  </main>
+  <script>
+    (() => {
+      "use strict";
+      const code = new URLSearchParams(location.hash.slice(1)).get("code");
+      const status = document.getElementById("status");
+      const retry = document.getElementById("retry");
+      let token = null;
+      let busy = false;
+
+      async function openDossier() {
+        if (busy) return;
+        retry.hidden = true;
+
+        if (!/^[a-f0-9]{32}$/.test(code || "")) {
+          status.textContent = "Scanne le QR code OYA disponible au salon pour ouvrir ton dossier.";
+          return;
+        }
+        let controller, timeout;
+        busy = true;
+        status.textContent = "Ouverture du contrat et du questionnaire de santé…";
+        try {
+          const config = window.OYA_DOCUMENTS_CONFIG;
+          if (!window.isSecureContext || !window.crypto?.getRandomValues ||
+              !config || typeof config.SUPABASE_URL !== "string" ||
+              typeof config.SUPABASE_PUBLISHABLE_KEY !== "string" ||
+              new URL(config.SUPABASE_URL).protocol !== "https:") {
+            throw new Error("Impossible de se connecter. Réessaie dans un instant.");
+          }
+          // Réutilise le même jeton lors d'une nouvelle tentative après une coupure.
+          if (!token) token = Array.from(crypto.getRandomValues(new Uint8Array(32)),
+              b => b.toString(16).padStart(2, "0")).join("");
+          const key = config.SUPABASE_PUBLISHABLE_KEY;
+          const headers = {"Content-Type":"application/json","Accept":"application/json","apikey":key};
+          if (key.split(".").length === 3) headers.Authorization = "Bearer " + key;
+          controller = new AbortController();
+          timeout = setTimeout(() => controller.abort(), 15000);
+          const response = await fetch(config.SUPABASE_URL.replace(/\/+$/, "") + "/rest/v1/rpc/oya_salon_open", {
+            method:"POST", headers, body:JSON.stringify({p_code:code,p_token:token}),
+            signal:controller.signal, credentials:"omit", cache:"no-store",
+            redirect:"error", referrerPolicy:"no-referrer"
+          });
+          let result;
+          try { result = await response.json(); } catch { result = null; }
+          if (!response.ok || result !== true) {
+            if (result?.message === "QR salon invalide") {
+              status.textContent = "Ce QR code n’est plus valide. Demande à OYA le QR code actuel.";
+              return;
+            }
+            if (result?.message === "Trop de dossiers ouverts") {
+              throw new Error("Plusieurs dossiers viennent d’être ouverts. Réessaie dans quelques minutes.");
+            }
+            throw new Error("Le dossier n’a pas pu être ouvert. Réessaie ou demande de l’aide à OYA.");
+          }
+          const target = new URL("./documents.html", location.href);
+          target.hash = new URLSearchParams({token}).toString();
+          location.replace(target.href);
+        } catch (error) {
+          status.textContent = error.name === "AbortError" || error instanceof TypeError ?
+            "Connexion interrompue. Vérifie ton réseau puis réessaie." : error.message;
+          retry.hidden = false;
+        } finally {
+          if (timeout) clearTimeout(timeout);
+          busy = false;
+        }
+      }
+
+      retry.addEventListener("click", openDossier);
+      openDossier();
+    })();
+  </script>
+</body>
+</html>
