@@ -225,10 +225,6 @@ footer {
 
 <h1>Dossier de tatouage</h1>
 
-<p class="warning">
-    Version de test — utilise uniquement des informations fictives.
-</p>
-
 <p id="loading">Ouverture du dossier...</p>
 <p id="error" role="alert"></p>
 <p><a href="./" style="color:var(--gold)">Retour à la file d’attente</a></p>
@@ -248,6 +244,17 @@ footer {
 <h2>1. Tes informations</h2>
 
 <p id="eventInfo" class="notice"></p>
+
+<p class="notice">
+    Tes informations servent à préparer ta prestation et ton dossier.
+    <a href="#privacyNotice" id="openPrivacy" style="color:var(--gold)">Confidentialité et droits</a>.
+</p>
+<details id="privacyNotice" class="notice" style="margin-bottom:20px">
+    <summary style="cursor:pointer;color:var(--gold)">Protection de tes données</summary>
+    <p id="privacyText" style="white-space:pre-line"></p>
+    <p>Pour exercer tes droits : <a href="mailto:oya.booking@proton.me" style="color:var(--gold)">oya.booking@proton.me</a>.
+    Tu peux également adresser une réclamation à la <a href="https://www.cnil.fr/fr/plaintes" target="_blank" rel="noopener noreferrer" style="color:var(--gold)">CNIL</a>.</p>
+</details>
 
 <label for="lastName">Nom</label>
 <input id="lastName"
@@ -362,7 +369,16 @@ footer {
     médicale automatique.
 </p>
 
-<div id="questions"></div>
+<label class="check">
+    <input id="healthConsent" type="checkbox">
+    <span id="healthConsentLabel"></span>
+</label>
+<p class="notice">
+    Si tu ne souhaites pas transmettre tes informations de santé, contacte la tatoueuse
+    avant de poursuivre. Elle décidera avec toi des précautions possibles.
+</p>
+
+<div id="questions" hidden></div>
 
 <div class="actions">
     <button class="secondary" data-back="2">
@@ -462,10 +478,7 @@ footer {
 </label>
 
 <p class="notice">
-    Version de test : aucune donnée personnelle
-    ou médicale réelle ne doit être saisie.
-    La notice définitive de protection des données
-    sera intégrée avant la mise en service.
+    Ton accord au traitement des données de santé fait partie du dossier signé.
 </p>
 
 <h3>Ta signature</h3>
@@ -531,6 +544,19 @@ const checked = id => $(id).checked;
 
 const TEMPLATE_VERSION = "OYA-1.5";
 const KEY_ID = "oya-server-v1";
+
+// Avant la mise en service : compléter le nom légal exact de la micro-entrepreneuse
+// si la raison sociale enregistrée diffère du nom commercial fourni par OYA.
+// Ne jamais indiquer l'adresse personnelle ici.
+const CONTROLLER_NAME = "Open Your Art — SIRET 878 634 971 00039";
+const PRIVACY_VERSION = "OYA-RGPD-1";
+const PRIVACY_NOTICE = `${CONTROLLER_NAME} gère tes données (identité, prestation, questionnaire, signatures) pour préparer et documenter le tatouage et évaluer les précautions nécessaires.
+L'identité et la prestation sont nécessaires au contrat ; les données de santé sont traitées avec ton consentement explicite. Pour un mineur, l'autorisation parentale est recueillie pour respecter l'obligation légale. L'autorisation photographique est facultative.
+Seuls OYA et les prestataires techniques nécessaires (hébergement Supabase et archivage Proton Drive) accèdent aux données selon leurs fonctions. Elles ne servent pas à la publicité.
+Les dossiers sont conservés selon la durée nécessaire à leur finalité, avec une durée d'archivage prévue de trois ans, notamment pour la preuve de consentement parental, sauf obligation légale ou litige justifiant une conservation différente.
+Tu peux demander l'accès, la rectification, l'effacement, la limitation ou, selon le cas, la portabilité de tes données, et retirer ton consentement à tout moment. Contact : oya.booking@proton.me. Une réclamation est possible auprès de la CNIL.`;
+const HEALTH_CONSENT = "J’accepte expressément que les informations de santé que je communique soient traitées par Open Your Art pour évaluer les précautions nécessaires à la réalisation de mon tatouage, puis conservées dans les conditions de la notice de confidentialité.";
+
 
 const CONSENT = `Je certifie que les informations fournies sont exactes et complètes.
 
@@ -1080,6 +1106,10 @@ function validateContract() {
 
 function validateHealth() {
 
+    if (!checked("healthConsent")) {
+        throw new Error("Merci de confirmer ton accord au traitement de tes données de santé, ou de contacter la tatoueuse.");
+    }
+
     for (const q of QUESTIONS) {
 
         const block = $(`block-${q.id}`);
@@ -1354,7 +1384,13 @@ function goNext(target) {
 
             $("contractAccepted").checked = false;
             $("designAccepted").checked = false;
-
+            $("healthConsent").checked = false;
+            $("questions").hidden = true;
+            $("questions").querySelectorAll('input, textarea, select').forEach(element => {
+                if (element.type === "radio" || element.type === "checkbox") element.checked = false;
+                else element.value = "";
+            });
+            refreshQuestions();
             clearSignatures();
         }
 
@@ -1477,10 +1513,16 @@ function collectDossier() {
 
         health: collectHealth(),
 
-        consent: CONSENT,
+        consent: CONSENT + "\n\n" + HEALTH_CONSENT,
         consent_accepted: true,
+        privacy: {
+            notice_version: PRIVACY_VERSION,
+            notice_text: PRIVACY_NOTICE,
+            health_consent_text: HEALTH_CONSENT,
+            health_consent: checked("healthConsent")
+        },
         minor: isMinor(),
-        test_mode: true
+        test_mode: false
     };
 }
 
@@ -1517,7 +1559,7 @@ function collectParent() {
             checked("photoAccepted") &&
             checked("parentPhotoConsent"),
 
-        test_mode: true
+        test_mode: false
     };
 }
 
@@ -1739,8 +1781,26 @@ async function initialize() {
                 : "Prix convenu avec la tatoueuse (€)";
 
         $("consentText").textContent = CONSENT;
-
+        $("privacyText").textContent = PRIVACY_NOTICE;
+        $("healthConsentLabel").textContent = HEALTH_CONSENT;
+        $("openPrivacy").addEventListener("click", event => {
+            event.preventDefault();
+            $("privacyNotice").open = true;
+            $("privacyNotice").scrollIntoView({block:"start"});
+        });
         renderQuestions();
+        $("questions").hidden = !checked("healthConsent");
+        $("healthConsent").addEventListener("change", () => {
+            $("questions").hidden = !checked("healthConsent");
+            if (!checked("healthConsent")) {
+                $("questions").querySelectorAll('input, textarea, select').forEach(element => {
+                    if (element.type === "radio" || element.type === "checkbox") element.checked = false;
+                    else element.value = "";
+                });
+                refreshQuestions();
+                clearSignatures();
+            }
+        });
 
         signaturePads.clientSignature =
             createSignaturePad("clientSignature");
